@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Migración a React · Domus Fuego</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm; }
+  :root { --vino:#6b1d1d; --oro:#b3862f; --tinta:#1f1b18; --gris:#5d5650; --linea:#ddd5cc; --fondo:#f7f3ee; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Inter, Arial, sans-serif; color: var(--tinta); font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { font-family: Georgia, "Alegreya", serif; color: var(--vino); line-height: 1.2; }
+  h1 { font-size: 22pt; margin: 0 0 .3em; }
+  h2 { font-size: 16pt; margin: 1.6em 0 .5em; padding-bottom: .2em; border-bottom: 2px solid var(--oro); break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 1.2em 0 .4em; break-after: avoid; }
+  h2.nueva { break-before: page; margin-top: 0; }
+  p, li { orphans: 3; widows: 3; }
+  ul, ol { padding-left: 1.3em; }
+  li { margin: .15em 0; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; background: var(--fondo); padding: 0 .25em; border-radius: 3px; }
+  pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.3pt; line-height: 1.4; background: var(--fondo); border: 1px solid var(--linea); border-left: 3px solid var(--oro); padding: .6em .8em; white-space: pre-wrap; break-inside: avoid; margin: .6em 0; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: .6em 0 1em; font-size: 9.3pt; break-inside: auto; }
+  th, td { border: 1px solid var(--linea); padding: .3em .45em; text-align: left; vertical-align: top; }
+  th { background: var(--vino); color: #fff; font-weight: 600; }
+  tr { break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: #fbf9f6; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .nota { border: 1px solid var(--linea); border-left: 4px solid var(--oro); background: var(--fondo); padding: .5em .8em; margin: .8em 0; break-inside: avoid; }
+  .ok { color: #1d6b32; font-weight: 600; }
+  /* Portada */
+  .portada { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+  .portada .marca { font-family: Georgia, serif; color: var(--oro); letter-spacing: .3em; text-transform: uppercase; font-size: 11pt; }
+  .portada h1 { font-size: 32pt; margin-top: 30mm; }
+  .portada .sub { font-size: 14pt; color: var(--gris); max-width: 140mm; }
+  .portada .banda { height: 6px; background: linear-gradient(90deg, var(--vino), var(--oro)); margin: 8mm 0; width: 60mm; }
+  .portada dl { display: grid; grid-template-columns: 38mm 1fr; gap: .3em 1em; font-size: 10.5pt; }
+  .portada dt { color: var(--gris); }
+  .portada dd { margin: 0; }
+  /* Índice */
+  .indice ol { columns: 2; column-gap: 10mm; }
+  .indice li { break-inside: avoid; }
+  .diagrama { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin: .8em 0; break-inside: avoid; }
+  .caja { border: 1px solid var(--linea); border-radius: 6px; padding: .6em .8em; background: #fff; }
+  .caja h4 { margin: 0 0 .4em; font-size: 10.5pt; color: var(--vino); }
+  .caja ul { margin: 0; font-size: 9.3pt; }
+  .flujo { font-family: Consolas, monospace; font-size: 8.5pt; background: var(--fondo); border: 1px solid var(--linea); padding: .6em .8em; white-space: pre; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<section class="portada">
+  <div>
+    <div class="marca">Domus Fuego · Proyecto final</div>
+    <h1>Migración de los frontends a React</h1>
+    <div class="banda"></div>
+    <p class="sub">Documentación técnica de la migración de la web pública y del ERP (sistema de administración) desde HTML, CSS y JavaScript sin framework a React 19 con Vite.</p>
+  </div>
+  <dl>
+    <dt>Materia</dt><dd>Desarrollo de Plataformas · PUCE · 5.º semestre</dd>
+    <dt>Fecha</dt><dd>7 de diciembre de 2026</dd>
+    <dt>Versión</dt><dd>2.0.0 de ambos frontends</dd>
+    <dt>Tecnologías</dt><dd>React 19.3.1 · React Router 8.5.3 · Vite 8.4.1 · @vitejs/plugin-react 6.3.1 · Node.js 24</dd>
+    <dt>Respaldo</dt><dd><code>_version-html/</code> (versión anterior completa)</dd>
+  </dl>
+</section>
+
+<section class="indice">
+  <h2 style="margin-top:0">Contenido</h2>
+  <ol>
+    <li>Resumen</li>
+    <li>Situación inicial</li>
+    <li>Objetivos y criterios</li>
+    <li>Decisiones de arquitectura</li>
+    <li>Herramientas y versiones</li>
+    <li>Proceso de migración paso a paso</li>
+    <li>Web pública: cómo quedó</li>
+    <li>ERP: cómo quedó</li>
+    <li>Equivalencia de archivos</li>
+    <li>Ejemplos antes / después</li>
+    <li>Ejecutar, compilar y publicar</li>
+    <li>Verificación y pruebas</li>
+    <li>Problemas encontrados y solución</li>
+    <li>Limitaciones y pendientes</li>
+    <li>Cambios posteriores a la migración</li>
+    <li>Métricas</li>
+  </ol>
+</section>
+
+<h2>1. Resumen</h2>
+<p>Los dos frontends de Domus Fuego se migraron a <strong>React 19</strong>. Son la <strong>web pública</strong> (carpeta <code>Frontend</code>: inicio, carta y reservas) y el <strong>ERP</strong> (carpeta <code>FrontendAdmin</code>: 53 tablas en 8 módulos). El enrutamiento usa <strong>React Router 8</strong> y el empaquetado <strong>Vite 8</strong>. El lenguaje sigue siendo JavaScript, ahora con JSX.</p>
+<p>La migración se hizo <strong>sin cambiar lo que ve ni lo que puede hacer el usuario</strong>:</p>
+<ul>
+  <li>se mantienen los mismos estilos, textos, reglas de validación, procesos de negocio y nivel de accesibilidad;</li>
+  <li>la API (Node + Express + Prisma) y la base de datos (PostgreSQL en Supabase) no se modificaron.</li>
+</ul>
+<p>La versión anterior quedó respaldada completa en <code>_version-html/Frontend</code> y <code>_version-html/FrontendAdmin</code>.</p>
+<div class="nota">
+  <strong>Resultado.</strong> Los dos proyectos compilan sin errores. Se probaron todos los flujos principales del ERP en modo demostración y contra la API local, y la web pública en escritorio y móvil. La auditoría automática de accesibilidad (axe-core, WCAG 2.0/2.1/2.2 A y AA + buenas prácticas) da <span class="ok">0 violaciones</span> en todas las pantallas revisadas.
+</div>
+
+<h2>2. Situación inicial</h2>
+<p>Antes de la migración los dos frontends eran sitios estáticos sin compilación: varias páginas HTML más archivos JavaScript cargados con <code>&lt;script&gt;</code>, que modificaban el DOM a mano.</p>
+<div class="diagrama">
+  <div class="caja">
+    <h4>Web pública (antes)</h4>
+    <ul>
+      <li>4 páginas: <code>index.html</code>, <code>carta.html</code>, <code>reservas.html</code>, <code>404.html</code>.</li>
+      <li>Encabezado, pie e íconos SVG repetidos en cada página.</li>
+      <li><code>js/comun.js</code>: menú móvil, avisos y errores globales.</li>
+      <li><code>js/carta.js</code> y <code>js/reservas.js</code> crean el contenido con <code>document.createElement</code>.</li>
+      <li>Supabase con clave pública (solo <code>fn_menu_publico</code> y <code>sp_reserva_crear</code>).</li>
+    </ul>
+  </div>
+  <div class="caja">
+    <h4>ERP (antes)</h4>
+    <ul>
+      <li>2 páginas: <code>login.html</code> e <code>index.html</code>.</li>
+      <li>Todo colgaba de un objeto global <code>window.DF</code>.</li>
+      <li>Enrutamiento propio con <code>location.hash</code> en <code>app.js</code>.</li>
+      <li><code>ui.js</code>, <code>formularios.js</code>, <code>vistas.js</code> y <code>especiales.js</code> armaban toda la interfaz con funciones que creaban nodos del DOM.</li>
+      <li>Modo <code>api</code> (API real) o <code>demo</code>, elegido editando <code>js/config.js</code>.</li>
+    </ul>
+  </div>
+</div>
+<p>Esta forma de trabajar funcionaba, pero tenía límites claros:</p>
+<ul>
+  <li>Cada cambio de datos obligaba a actualizar el DOM a mano. Había que recordar qué nodos cambiar.</li>
+  <li>El HTML común (encabezado, pie, íconos) estaba copiado en cada página.</li>
+  <li>El estado (sesión, filtros, diálogos abiertos) estaba repartido en variables globales.</li>
+  <li>No había empaquetado: sin minificación, sin separación de código y sin variables de entorno.</li>
+</ul>
+
+<h2>3. Objetivos y criterios</h2>
+<ol>
+  <li><strong>Usar React en los dos frontends</strong>, con componentes, estado y rutas.</li>
+  <li><strong>Mantener el comportamiento exacto</strong>: mismas pantallas, textos, validaciones, procesos y mensajes de error.</li>
+  <li><strong>No bajar la calidad</strong>: accesibilidad WCAG 2.2 AA, heurísticas de Nielsen y seguridad en la interfaz.</li>
+  <li><strong>No tocar la API ni la base de datos.</strong></li>
+  <li><strong>Guardar un respaldo</strong> de la versión HTML antes de reemplazarla.</li>
+  <li><strong>JavaScript con JSX</strong> (sin TypeScript), para no cambiar de lenguaje a mitad del proyecto.</li>
+</ol>
+
+<h2 class="nueva">4. Decisiones de arquitectura</h2>
+<table>
+  <thead><tr><th style="width:26%">Decisión</th><th>Por qué</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Vite</strong> como herramienta de desarrollo y compilación</td><td>Es la herramienta recomendada para proyectos React nuevos: servidor de desarrollo instantáneo, recarga al guardar, compilación a archivos estáticos (<code>dist/</code>) y variables de entorno <code>VITE_*</code>. Sigue sin necesitar servidor propio: se publica en cualquier hosting estático.</td></tr>
+    <tr><td><strong>React Router</strong> en modo biblioteca (<code>createBrowserRouter</code> / <code>createHashRouter</code>)</td><td>Rutas declarativas, rutas anidadas con <code>&lt;Outlet/&gt;</code>, parámetros (<code>:modulo/:tabla/:id</code>) y enlaces sin recargar la página.</td></tr>
+    <tr><td><strong>Rutas limpias en la web pública</strong> (<code>/carta</code>, <code>/reservas</code>)</td><td>Es un sitio para clientes. Las direcciones limpias se ven mejor al compartirlas y en buscadores. Necesitan una regla de reescritura en el hosting, que ya está incluida (<code>vercel.json</code> y <code>public/_redirects</code>). Las direcciones antiguas <code>*.html</code> redirigen con <code>&lt;Navigate&gt;</code> para no romper enlaces ya compartidos.</td></tr>
+    <tr><td><strong>HashRouter en el ERP</strong> (<code>#/ventas/factura/15</code>)</td><td>El ERP ya usaba <code>#</code> y es una herramienta interna. Con <code>base: './'</code>, <code>dist/</code> funciona en cualquier carpeta de cualquier hosting sin configurar reescrituras. <code>public/login.html</code> redirige los marcadores antiguos a <code>#/ingresar</code>.</td></tr>
+    <tr><td><strong>Conservar la capa de lógica</strong> como módulos ES</td><td>Formatos, etiquetas, reglas de validación, el esquema de las 53 tablas y los dos servicios de datos (API y demostración) ya estaban probados y no dependían del DOM. Se convirtieron de <code>window.DF</code> a módulos <code>import</code>/<code>export</code> sobre un objeto <code>DF</code> compartido (<code>src/nucleo</code>). Así la migración se centró en la interfaz y no se arriesgaron las reglas de negocio.</td></tr>
+    <tr><td><strong>Servicio de datos cargado de forma diferida</strong></td><td><code>cargarServicio()</code> hace <code>import()</code> de <code>servicio-demo.js</code> o de <code>servicio-api.js</code> según <code>VITE_MODO</code>. El servicio de demostración y sus datos (≈370 KB) solo se descargan en modo demo.</td></tr>
+    <tr><td><strong>Contextos de React</strong> en lugar de variables globales</td><td><code>SesionContexto</code> (usuario, permisos, manejo de errores), <code>Avisos</code> (notificaciones y anuncios para lectores de pantalla) y <code>Dialogos</code> (pila de diálogos).</td></tr>
+    <tr><td><strong>Pila de diálogos con promesas</strong></td><td>En la versión HTML un diálogo se abría desde cualquier función y devolvía una promesa. Se mantuvo esa idea: <code>await abrir(cerrar =&gt; &lt;Dialogo/&gt;)</code> y <code>await confirmar({...})</code>. Así los procesos (aprobar, anular, cobrar) siguen escribiéndose como código secuencial y fácil de leer.</td></tr>
+    <tr><td><strong>Formularios controlados</strong></td><td>Los valores viven en el estado de React. La lógica pura de los campos (preparar, leer, validar) se separó en <code>formularios/campos.js</code> y el dibujo en <code>Campo.jsx</code>. Así se puede probar la lógica sin interfaz.</td></tr>
+    <tr><td><strong>Mismo CSS</strong></td><td>Las hojas de estilo se copiaron casi sin cambios a <code>src/estilos</code>. Los componentes usan las mismas clases (BEM en español), así que el diseño es idéntico.</td></tr>
+    <tr><td><strong>Sprite de íconos</strong> (<code>public/iconos.svg</code>)</td><td>Antes cada ícono SVG estaba copiado dentro del HTML. Ahora hay un solo archivo con <code>&lt;symbol&gt;</code> y un componente <code>&lt;Icono nombre="..."/&gt;</code> que usa <code>&lt;use href&gt;</code>. El navegador lo descarga una vez y lo guarda en caché.</td></tr>
+    <tr><td><strong>Variables de entorno</strong></td><td><code>VITE_MODO</code> y <code>VITE_API_URL</code> en el ERP, y <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_CLAVE_PUBLICA</code> en la web, con valores por defecto. Ya no hay que editar código para cambiar de modo o de servidor.</td></tr>
+  </tbody>
+</table>
+
+<h2>5. Herramientas y versiones</h2>
+<table>
+  <thead><tr><th>Paquete</th><th>Versión</th><th>Uso</th></tr></thead>
+  <tbody>
+    <tr><td><code>react</code>, <code>react-dom</code></td><td>19.3.1</td><td>Biblioteca de interfaz</td></tr>
+    <tr><td><code>react-router</code></td><td>8.5.3</td><td>Rutas (modo biblioteca, sin servidor)</td></tr>
+    <tr><td><code>vite</code></td><td>8.4.1</td><td>Servidor de desarrollo y compilación</td></tr>
+    <tr><td><code>@vitejs/plugin-react</code></td><td>6.3.1</td><td>JSX y recarga rápida de componentes</td></tr>
+    <tr><td>Node.js</td><td>≥ 20.19 (probado con 24)</td><td>Solo para desarrollar y compilar</td></tr>
+  </tbody>
+</table>
+<p>Las versiones están fijadas sin <code>^</code> en <code>package.json</code>, y <code>package-lock.json</code> está incluido, para que cualquier compañero instale exactamente lo mismo. No se agregaron otras dependencias: los formularios, diálogos, avisos y tablas son componentes propios.</p>
+
+<h2>6. Proceso de migración paso a paso</h2>
+<h3>Paso 1 · Respaldo</h3>
+<p>Antes de cambiar nada se copiaron las dos carpetas originales a <code>_version-html/Frontend</code> y <code>_version-html/FrontendAdmin</code>, con sus README. Sirven de referencia y permiten volver atrás.</p>
+
+<h3>Paso 2 · Estructura del proyecto Vite</h3>
+<p>En cada carpeta se crearon:</p>
+<ul>
+  <li><code>package.json</code>, con los scripts <code>dev</code>, <code>build</code>, <code>preview</code> y, en el ERP, <code>dev:demo</code> y <code>build:demo</code>;</li>
+  <li><code>vite.config.js</code>;</li>
+  <li>un único <code>index.html</code> con <code>&lt;div id="raiz"&gt;</code>;</li>
+  <li>las carpetas <code>src/</code> y <code>public/</code>.</li>
+</ul>
+<p>Fuentes, imágenes, favicon y el nuevo sprite de íconos van en <code>public/</code>, que Vite copia tal cual a <code>dist/</code>.</p>
+
+<h3>Paso 3 · Capa de lógica a módulos ES</h3>
+<p>Los archivos sin interfaz se movieron a <code>src/nucleo</code>: <code>config</code>, <code>utilidades</code>, <code>api</code>, <code>etiquetas</code>, <code>validacion</code>, <code>esquema</code> y los servicios. Cada uno pasó de leer y escribir <code>window.DF</code> a importar <code>DF</code> desde <code>df.js</code>.</p>
+<p>Los datos grandes pasaron de archivos <code>.js</code> que asignaban una variable global a archivos <code>.json</code> importados. Son <code>esquema.json</code>, <code>datos-demo.json</code> y <code>menu-respaldo.json</code>.</p>
+<p>Las funciones que creaban nodos del DOM (<code>h()</code>, <code>ui.*</code>) se eliminaron: su trabajo ahora lo hace JSX.</p>
+
+<h3>Paso 4 · Componentes comunes</h3>
+<p>Se crearon primero los componentes que usan todas las pantallas:</p>
+<ul>
+  <li>la plantilla, con el enlace para saltar al contenido, el encabezado y el pie;</li>
+  <li><code>Icono</code> y <code>Boton</code>; este último muestra el estado "ocupado" mientras su acción (una promesa) no termina;</li>
+  <li><code>Dialogo</code>, sobre el <code>&lt;dialog&gt;</code> nativo con <code>showModal()</code>: atrapa el foco, cierra con Esc y devuelve el foco al botón que lo abrió;</li>
+  <li>avisos, valores con formato y estados.</li>
+</ul>
+
+<h3>Paso 5 · Páginas</h3>
+<p>Cada página HTML o vista se reescribió como un componente que dibuja a partir del estado. Los efectos (cargar datos, escuchar teclado, desplazamiento) se pasaron a <code>useEffect</code>, con su limpieza. La lógica que se repite pasó a ganchos propios: <code>useCarta</code> carga la carta y <code>usePagina</code> prepara el título, las migas y el foco de cada pantalla del ERP.</p>
+
+<h3>Paso 6 · Rutas</h3>
+<p>Se definieron con React Router (ver secciones 7 y 8). Al cambiar de pantalla:</p>
+<ul>
+  <li>el foco pasa al título <code>&lt;h1&gt;</code>;</li>
+  <li>se actualiza el título de la pestaña;</li>
+  <li>en el ERP se cierran los diálogos abiertos y el menú móvil.</li>
+</ul>
+<p>Así el comportamiento accesible es igual al de abrir una página nueva.</p>
+
+<h3>Paso 7 · Estilos</h3>
+<p>Los CSS se importan desde <code>main.jsx</code>, y Vite los minifica en un solo archivo.</p>
+<ul>
+  <li>Se ajustaron las rutas de fuentes e imágenes.</li>
+  <li>Se corrigió un detalle de tamaño mínimo de los enlaces del resumen de errores (WCAG 2.5.8), detectado al auditar.</li>
+</ul>
+
+<h3>Paso 8 · Verificación y documentación</h3>
+<p>Se compiló cada proyecto, se recorrieron todos los flujos en el navegador y se auditó la accesibilidad con axe-core (sección 12). Por último se escribieron los README y este documento.</p>
+
+<h2 class="nueva">7. Web pública: cómo quedó</h2>
+<h3>Rutas (<code>src/main.jsx</code>)</h3>
+<pre><code>createBrowserRouter([{
+  element: &lt;Plantilla /&gt;,              // salto al contenido + Encabezado + &lt;Outlet/&gt; + Pie
+  children: [
+    { path: '/',              element: &lt;Inicio /&gt; },
+    { path: '/carta',         element: &lt;Carta /&gt; },
+    { path: '/reservas',      element: &lt;Reservas /&gt; },
+    { path: '/index.html',    element: &lt;Navigate to="/" replace /&gt; },
+    { path: '/carta.html',    element: &lt;Navigate to="/carta" replace /&gt; },
+    { path: '/reservas.html', element: &lt;Navigate to="/reservas" replace /&gt; },
+    { path: '*',              element: &lt;NoEncontrada /&gt; },
+  ],
+}]);</code></pre>
+
+<h3>Componentes</h3>
+<table>
+  <thead><tr><th style="width:25%">Archivo</th><th>Responsabilidad</th></tr></thead>
+  <tbody>
+    <tr><td><code>Plantilla.jsx</code></td><td>Estructura común. Al navegar sube al inicio y pone el foco en el título. Envuelve cada página en <code>LimiteDeErrores</code>, con <code>key</code> por ruta para que un error en una página no rompa las demás.</td></tr>
+    <tr><td><code>Encabezado.jsx</code></td><td>Logo, navegación con <code>NavLink</code> (marca la página actual) y menú móvil. El menú usa <code>aria-expanded</code>, cambia el texto Menú/Cerrar, se cierra con Esc, con un clic fuera o al cambiar de página, y su encabezado es transparente sobre la portada.</td></tr>
+    <tr><td><code>Pie.jsx</code>, <code>Horario.jsx</code></td><td>Dirección, contacto y horario, leídos de <code>config.js</code>.</td></tr>
+    <tr><td><code>AvisoGlobal.jsx</code></td><td>Proveedor de avisos, límite de errores de React y escucha de <code>error</code> / <code>unhandledrejection</code> para fallos fuera de React.</td></tr>
+    <tr><td><code>useCarta.js</code></td><td>Gancho compartido por Inicio y Carta. Muestra al instante la copia en caché o la de respaldo, pide la carta actual a Supabase y, si falla, avisa que se está mostrando el respaldo.</td></tr>
+    <tr><td><code>Inicio.jsx</code></td><td>Portada, platos destacados, galería y llamada a reservar.</td></tr>
+    <tr><td><code>Carta.jsx</code></td><td>Buscador con espera (debounce), filtros, barra de categorías con enlaces a secciones y estados de carga, vacío y respaldo.</td></tr>
+    <tr><td><code>Reservas.jsx</code></td><td>Formulario controlado. Personas, día y hora se eligen tocando; las horas se calculan desde el horario en hora de Quito. Validación al salir del campo y al enviar, resumen de errores con enlaces, campo trampa y tiempo mínimo, recordar nombre y teléfono en el dispositivo, y pantalla de confirmación.</td></tr>
+    <tr><td><code>NoEncontrada.jsx</code></td><td>Página 404 con enlaces de vuelta.</td></tr>
+  </tbody>
+</table>
+
+<h3>Publicación</h3>
+<p>Como las rutas son limpias, el hosting debe responder con <code>index.html</code> en cualquier dirección. Ya están incluidos:</p>
+<ul>
+  <li><code>vercel.json</code>, con <code>rewrites</code> hacia <code>/index.html</code>;</li>
+  <li><code>public/_redirects</code>, con <code>/* /index.html 200</code>, para Netlify y Cloudflare Pages.</li>
+</ul>
+
+<h2 class="nueva">8. ERP: cómo quedó</h2>
+<h3>Rutas (<code>src/main.jsx</code>)</h3>
+<pre><code>createHashRouter([{
+  element: &lt;Raiz /&gt;,                     // proveedores de avisos y diálogos
+  errorElement: &lt;ErrorDeRuta /&gt;,
+  children: [
+    { path: 'ingresar', element: &lt;Login /&gt; },
+    { path: '/', element: &lt;Aplicacion /&gt;,  // sesión, menú lateral, migas, diálogos
+      errorElement: &lt;ErrorDeRuta /&gt;,
+      children: [
+        { index: true,                element: &lt;Tablero /&gt; },
+        { path: ':modulo',            element: &lt;Modulo /&gt; },
+        { path: ':modulo/:tabla',     element: &lt;Lista /&gt; },
+        { path: ':modulo/:tabla/:id', element: &lt;Registro /&gt; },
+        { path: '*',                  element: &lt;NoEncontrada /&gt; },
+      ] },
+  ],
+}]);
+// Primero se prepara el servicio (demo o API); luego se dibuja la aplicación.
+cargarServicio().then(() =&gt; raiz.render(&lt;RouterProvider router={router} /&gt;));</code></pre>
+
+<h3>Flujo de la sesión</h3>
+<div class="flujo">Login ── entrar() ──► guarda token ──► vuelve al destino recordado (o al tablero)
+Aplicacion: cargando ─► lista ─► (pantallas)
+            ├─ error SESION       ─► #/ingresar?motivo=expirada  (recuerda la ruta actual)
+            ├─ CAMBIO_CLAVE       ─► diálogo obligatorio de cambio de clave
+            └─ Salir              ─► #/ingresar?motivo=salida</div>
+
+<h3>Contextos y ganchos</h3>
+<table>
+  <thead><tr><th style="width:25%">Pieza</th><th>Qué ofrece</th></tr></thead>
+  <tbody>
+    <tr><td><code>Sesion.jsx</code> · <code>useApp()</code></td><td>Usuario, permisos por módulo, función <code>error()</code> que decide si mostrar un aviso, pedir ingreso o exigir cambio de clave, y <code>recordarDestino()</code>.</td></tr>
+    <tr><td><code>Avisos.jsx</code></td><td>Notificaciones (máximo 4; las de error no se cierran solas) y <code>anunciar()</code> en una región <code>aria-live</code>.</td></tr>
+    <tr><td><code>Dialogos.jsx</code></td><td><code>abrir()</code>, <code>confirmar()</code>, <code>cerrarTodos()</code> y <code>&lt;PilaDialogos/&gt;</code>. En la confirmación, "Volver" recibe el foco primero, para prevenir errores.</td></tr>
+    <tr><td><code>usePagina.js</code></td><td>Título de la pestaña, migas de pan, foco al <code>&lt;h1&gt;</code> y anuncio de la pantalla al terminar de cargar.</td></tr>
+  </tbody>
+</table>
+
+<h3>Pantallas</h3>
+<table>
+  <thead><tr><th style="width:20%">Pantalla</th><th>Funciones</th></tr></thead>
+  <tbody>
+    <tr><td><code>Login</code></td><td>Validación, aviso de Bloq Mayús, mostrar/ocultar clave, mensajes según el motivo, perfiles de demostración y redirección al destino guardado. La ruta guardada se valida con una expresión regular para evitar redirecciones abiertas.</td></tr>
+    <tr><td><code>Aplicacion</code></td><td>Estructura: salto al contenido, menú lateral (en móvil es un cajón), menú del usuario, migas, atajo <code>/</code> para buscar y cierre de diálogos al navegar.</td></tr>
+    <tr><td><code>Tablero</code></td><td>Indicadores y accesos según los permisos del rol.</td></tr>
+    <tr><td><code>Modulo</code></td><td>Tarjetas de las secciones del módulo.</td></tr>
+    <tr><td><code>Lista</code></td><td>Búsqueda con espera, filtros por estado y fecha (también desde la URL con <code>?estado=</code>), orden, paginación, exportar CSV (con BOM, separador <code>;</code> y protección contra fórmulas) y botones de crear. Los filtros se recuerdan por tabla.</td></tr>
+    <tr><td><code>Registro</code></td><td>Barra de proceso, ficha con enlaces a registros relacionados, acciones permitidas y secciones hijas con totales. Según la tabla muestra la matriz de permisos o la comparación antes/después de la auditoría. El historial se carga a pedido.</td></tr>
+    <tr><td><code>Avisos</code></td><td>Página no encontrada y sin permiso.</td></tr>
+  </tbody>
+</table>
+
+<h3>Formularios y procesos</h3>
+<ul>
+  <li><code>campos.js</code>: funciones puras para el esquema de cada columna. <code>prepararCampo</code> decide el tipo de control y <code>crudoDe</code> obtiene el valor inicial. <code>leerCampo</code> convierte lo escrito y <code>validarCampo</code> aplica las reglas de <code>validacion.js</code>.</li>
+  <li><code>Campo.jsx</code>: lectura, botones de opción, interruptor, lista de opciones con caché de claves foráneas (filtradas cuando corresponde), clave con botón para generar y campos de texto, número y fecha.</li>
+  <li><code>FormularioDialogo.jsx</code>: formulario en diálogo con validación y resumen de errores enfocable. Si hay cambios sin guardar, pide confirmar antes de salir. Tiene un modo obligatorio, sin cerrar, para el cambio de clave forzado.</li>
+  <li><code>acciones.jsx</code>: <code>abrirRegistro</code>, <code>ejecutarAccion</code> (procesos directos, con confirmación, con campos o especiales), <code>borrarRegistro</code> y <code>verEnDialogo</code>.</li>
+  <li><code>especiales/</code>: los diálogos propios de un proceso.
+    <ul>
+      <li><code>NuevaReserva</code>.</li>
+      <li><code>NuevoUsuario</code>: empleado, usuario sugerido, clave temporal y roles.</li>
+      <li><code>AgregarProducto</code>: catálogo con fotos, opciones y cantidad.</li>
+      <li><code>MatrizPermisos</code>.</li>
+      <li><code>Diferencias</code>: auditoría antes/después.</li>
+      <li><code>CambiarClave</code>.</li>
+    </ul>
+  </li>
+</ul>
+
+<h2 class="nueva">9. Equivalencia de archivos</h2>
+<h3>Web pública</h3>
+<table>
+  <thead><tr><th>Versión HTML</th><th class="n">Líneas</th><th>Versión React</th><th class="n">Líneas</th></tr></thead>
+  <tbody>
+    <tr><td><code>index.html</code> + <code>js/inicio.js</code></td><td class="n">205 + 33</td><td><code>paginas/Inicio.jsx</code></td><td class="n">146</td></tr>
+    <tr><td><code>carta.html</code> + <code>js/carta.js</code></td><td class="n">153 + 236</td><td><code>paginas/Carta.jsx</code> + <code>ganchos/useCarta.js</code></td><td class="n">249 + 41</td></tr>
+    <tr><td><code>reservas.html</code> + <code>js/reservas.js</code></td><td class="n">247 + 571</td><td><code>paginas/Reservas.jsx</code></td><td class="n">645</td></tr>
+    <tr><td><code>404.html</code></td><td class="n">107</td><td><code>paginas/NoEncontrada.jsx</code></td><td class="n">18</td></tr>
+    <tr><td><code>js/comun.js</code> + encabezado/pie repetidos</td><td class="n">121</td><td><code>Plantilla</code>, <code>Encabezado</code>, <code>Pie</code>, <code>Horario</code>, <code>AvisoGlobal</code>, <code>Icono</code></td><td class="n">293</td></tr>
+    <tr><td><code>js/api.js</code></td><td class="n">174</td><td><code>nucleo/api.js</code></td><td class="n">166</td></tr>
+    <tr><td><code>js/utilidades.js</code></td><td class="n">251</td><td><code>nucleo/utilidades.js</code></td><td class="n">215</td></tr>
+    <tr><td><code>js/config.js</code></td><td class="n">50</td><td><code>nucleo/config.js</code></td><td class="n">55</td></tr>
+    <tr><td><code>js/menu-respaldo.js</code></td><td class="n">—</td><td><code>nucleo/menu-respaldo.json</code></td><td class="n">—</td></tr>
+    <tr><td><code>css/estilos.css</code></td><td class="n">1650</td><td><code>estilos/estilos.css</code></td><td class="n">1650</td></tr>
+    <tr><td>Íconos SVG dentro de cada HTML</td><td class="n">—</td><td><code>public/iconos.svg</code></td><td class="n">—</td></tr>
+  </tbody>
+</table>
+
+<h3>ERP</h3>
+<table>
+  <thead><tr><th>Versión HTML</th><th class="n">Líneas</th><th>Versión React</th><th class="n">Líneas</th></tr></thead>
+  <tbody>
+    <tr><td><code>login.html</code> + <code>js/login.js</code></td><td class="n">154 + 134</td><td><code>paginas/Login.jsx</code></td><td class="n">192</td></tr>
+    <tr><td><code>index.html</code> + <code>js/app.js</code></td><td class="n">154 + 287</td><td><code>main.jsx</code>, <code>paginas/Aplicacion.jsx</code>, <code>contexto/Sesion.jsx</code>, <code>MenuLateral</code>, <code>MenuUsuario</code></td><td class="n">552</td></tr>
+    <tr><td><code>js/ui.js</code></td><td class="n">236</td><td><code>Boton</code>, <code>Dialogo</code>, <code>Icono</code>, <code>Valores</code>, <code>contexto/Avisos</code>, <code>contexto/Dialogos</code></td><td class="n">382</td></tr>
+    <tr><td><code>js/vistas.js</code></td><td class="n">654</td><td><code>Tablero</code>, <code>Modulo</code>, <code>Lista</code>, <code>Registro</code>, <code>Avisos</code>, <code>Ficha</code>, <code>FilaTabla</code>, <code>logica/registros.js</code>, <code>usePagina</code></td><td class="n">1155</td></tr>
+    <tr><td><code>js/formularios.js</code></td><td class="n">577</td><td><code>formularios/campos.js</code>, <code>Campo.jsx</code>, <code>FormularioDialogo.jsx</code>, <code>acciones.jsx</code></td><td class="n">767</td></tr>
+    <tr><td><code>js/especiales.js</code></td><td class="n">426</td><td><code>especiales/*.jsx</code> (6 archivos)</td><td class="n">634</td></tr>
+    <tr><td><code>js/etiquetas.js</code></td><td class="n">306</td><td><code>nucleo/etiquetas.js</code></td><td class="n">302</td></tr>
+    <tr><td><code>js/validacion.js</code></td><td class="n">274</td><td><code>nucleo/validacion.js</code></td><td class="n">271</td></tr>
+    <tr><td><code>js/utilidades.js</code></td><td class="n">140</td><td><code>nucleo/utilidades.js</code></td><td class="n">104</td></tr>
+    <tr><td><code>js/servicio-api.js</code></td><td class="n">239</td><td><code>nucleo/servicio-api.js</code></td><td class="n">237</td></tr>
+    <tr><td><code>js/servicio-demo.js</code></td><td class="n">1097</td><td><code>nucleo/servicio-demo.js</code></td><td class="n">1099</td></tr>
+    <tr><td><code>js/config.js</code></td><td class="n">36</td><td><code>nucleo/config.js</code> + <code>.env.demo</code></td><td class="n">35</td></tr>
+    <tr><td><code>js/esquema.js</code>, <code>js/datos-demo.js</code></td><td class="n">—</td><td><code>nucleo/esquema.json</code>, <code>nucleo/datos-demo.json</code></td><td class="n">—</td></tr>
+    <tr><td><code>css/admin.css</code></td><td class="n">459</td><td><code>estilos/admin.css</code></td><td class="n">459</td></tr>
+  </tbody>
+</table>
+<p>Los archivos de datos generados (esquema, datos de demostración y carta de respaldo) ocupan una sola línea muy larga cada uno, por eso no se cuentan. La interfaz del ERP creció en líneas porque cada pantalla y cada diálogo es ahora un componente propio con comentarios. A cambio, ya no hay código que sincronice el DOM a mano.</p>
+
+<h2>10. Ejemplos antes / después</h2>
+<h3>Menú móvil de la web pública</h3>
+<p><strong>Antes</strong> (<code>js/comun.js</code>): el estado vivía en el atributo <code>aria-expanded</code> del botón, y cada cambio tocaba varios nodos a mano.</p>
+<pre><code>const cambiar = (abrir) =&gt; {
+  boton.setAttribute('aria-expanded', String(abrir));
+  nav.classList.toggle('navegacion--abierta', abrir);
+  document.body.classList.toggle('menu-abierto', abrir);
+  if (texto) texto.textContent = abrir ? 'Cerrar' : 'Menú';
+  actualizarEncabezado();
+};
+boton.addEventListener('click', () =&gt; cambiar(boton.getAttribute('aria-expanded') !== 'true'));</code></pre>
+<p><strong>Después</strong> (<code>componentes/Encabezado.jsx</code>): el estado es una variable de React, y el JSX describe cómo se ve en cada caso.</p>
+<pre><code>const [abierto, setAbierto] = useState(false);
+useEffect(() =&gt; setAbierto(false), [pathname]);      // al cambiar de página se cierra
+
+&lt;button type="button" aria-expanded={abierto} aria-controls="navegacion-principal"
+        onClick={() =&gt; setAbierto((a) =&gt; !a)}&gt;
+  &lt;span className="boton-menu__texto"&gt;{abierto ? 'Cerrar' : 'Menú'}&lt;/span&gt;
+&lt;/button&gt;
+&lt;nav id="navegacion-principal" className={`navegacion${abierto ? ' navegacion--abierta' : ''}`}&gt;…&lt;/nav&gt;</code></pre>
+<p>Las escuchas de Esc y de clic fuera se agregan en un <code>useEffect</code> solo mientras el menú está abierto, y se quitan al cerrarlo.</p>
+
+<h3>Confirmaciones en el ERP</h3>
+<p>Se mantuvo la misma forma de uso, pero ahora la confirmación es un componente de React dibujado por la pila de diálogos:</p>
+<pre><code>// En cualquier acción (ejemplo simplificado)
+const { confirmar } = useDialogos();
+if (await confirmar({ titulo: 'Anular factura', texto: '¿Seguro?', aceptar: 'Anular', tono: 'peligro' })) {
+  await DF.api.accion(nombre, parametros);
+}
+
+// Dentro del proveedor: abrir() devuelve una promesa que se resuelve al cerrar
+const abrir = (dibujar) =&gt; new Promise((resolver) =&gt; {
+  const id = ++siguiente.current;
+  const cerrar = (valor) =&gt; { setPila((p) =&gt; p.filter((d) =&gt; d.id !== id)); resolver(valor); };
+  setPila((p) =&gt; [...p, { id, dibujar, cerrar }]);
+});</code></pre>
+
+<h3>Capa de lógica</h3>
+<pre><code>// Antes (js/validacion.js)                  // Después (src/nucleo/validacion.js)
+(function () {                                import DF from './df.js';
+  const DF = window.DF;                       import { ESQUEMA } from './esquema.js';
+  DF.meta = (t) =&gt; window.DF_ESQUEMA[t] || null;  DF.meta = (t) =&gt; ESQUEMA[t] || null;
+  …                                           …
+})();</code></pre>
+
+<h2 class="nueva">11. Ejecutar, compilar y publicar</h2>
+<h3>Web pública</h3>
+<pre><code>cd Frontend
+npm install
+npm run dev        # http://127.0.0.1:5173
+npm run build      # genera dist/
+npm run preview    # prueba dist/ localmente</code></pre>
+<p>Para publicar en Vercel, usa el directorio raíz <code>Frontend</code>, el comando <code>npm run build</code> y la salida <code>dist</code>. Se puede usar otra base o clave pública con <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_CLAVE_PUBLICA</code>. <strong>Nunca</strong> uses la clave <code>service_role</code>: todo lo que empieza con <code>VITE_</code> queda visible en el JavaScript público.</p>
+
+<h3>ERP</h3>
+<pre><code>cd FrontendAdmin
+npm install
+npm run dev:demo   # sin servidor: datos de ejemplo en el navegador
+npm run dev        # con la API: primero "npm start" en la carpeta API (http://localhost:3000/api)
+npm run build      # genera dist/ para usar con la API
+npm run build:demo # genera dist/ en modo demostración</code></pre>
+<table>
+  <thead><tr><th>Variable</th><th>Valor por defecto</th><th>Uso</th></tr></thead>
+  <tbody>
+    <tr><td><code>VITE_MODO</code></td><td><code>api</code></td><td><code>demo</code> usa el servicio de demostración (lo trae <code>.env.demo</code>).</td></tr>
+    <tr><td><code>VITE_API_URL</code></td><td><code>http://localhost:3000/api</code> en el equipo local; la URL de Render publicada</td><td>Dirección de la API.</td></tr>
+  </tbody>
+</table>
+<p>Al publicar el ERP, agrega su dirección a <code>CORS_ORIGENES</code> en la configuración de la API. Como usa HashRouter, <code>dist/</code> no necesita reglas de reescritura.</p>
+
+<h2>12. Verificación y pruebas</h2>
+<h3>Compilación</h3>
+<table>
+  <thead><tr><th>Proyecto</th><th>Archivo</th><th class="n">Tamaño</th><th class="n">Comprimido (gzip)</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="2">Web pública</td><td>JavaScript</td><td class="n">382,7 KB</td><td class="n">118,0 KB</td></tr>
+    <tr><td>CSS</td><td class="n">22,7 KB</td><td class="n">5,8 KB</td></tr>
+    <tr><td rowspan="4">ERP</td><td>JavaScript principal</td><td class="n">550,2 KB</td><td class="n">151,0 KB</td></tr>
+    <tr><td><code>servicio-demo</code> (solo en modo demo)</td><td class="n">369,3 KB</td><td class="n">41,8 KB</td></tr>
+    <tr><td><code>servicio-api</code></td><td class="n">6,4 KB</td><td class="n">2,6 KB</td></tr>
+    <tr><td>CSS</td><td class="n">27,6 KB</td><td class="n">6,7 KB</td></tr>
+  </tbody>
+</table>
+
+<h3>Pruebas funcionales del ERP (modo demostración)</h3>
+<ul>
+  <li><strong>Ingreso:</strong> validación del ingreso, perfiles de demostración, mensajes de sesión expirada y de salida, y vuelta a la pantalla guardada después de ingresar.</li>
+  <li><strong>Navegación:</strong>
+    <ul>
+      <li>tablero y menú lateral (módulos recordados, búsqueda con Enter y Esc, marca de la sección actual);</li>
+      <li>listados con filtros desde la URL, orden, paginación y CSV (se revisó el contenido generado);</li>
+      <li>foco al título al cambiar de pantalla;</li>
+      <li>página 404.</li>
+    </ul>
+  </li>
+  <li><strong>Fichas y formularios:</strong> ficha con proceso directo; edición con errores de validación, confirmación al descartar cambios y foco devuelto.</li>
+  <li><strong>Factura completa:</strong> crear, agregar productos desde el catálogo (opciones y cantidad), líneas y totales, y la confirmación de "Cobrar y aprobar".</li>
+  <li><strong>Seguridad:</strong>
+    <ul>
+      <li>matriz de permisos de un rol (guardar);</li>
+      <li>historial y comparación antes/después de la auditoría;</li>
+      <li>nuevo usuario (validación y usuario sugerido);</li>
+      <li>diálogo de cambio de clave.</li>
+    </ul>
+  </li>
+  <li><strong>Otros:</strong>
+    <ul>
+      <li>nueva reserva;</li>
+      <li>menú del usuario con teclado;</li>
+      <li>rol de cocina: aviso "sin permiso" donde corresponde;</li>
+      <li>cajón del menú en móvil;</li>
+      <li>restablecer los datos de demostración.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>Pruebas contra la API real (en local)</h3>
+<p>Se usó una copia local de la base y la API en <code>localhost:3000</code>. Se probaron:</p>
+<ul>
+  <li>el ingreso y la vuelta a la pantalla guardada;</li>
+  <li>el tablero y el listado de 57 productos, con paginación;</li>
+  <li>una ficha y una edición guardada;</li>
+  <li>las listas de claves foráneas filtradas;</li>
+  <li>la sesión expirada (vuelve al ingreso con el aviso) y la clave incorrecta (muestra el mensaje).</li>
+</ul>
+
+<h3>Pruebas de la web pública</h3>
+<p>Se probaron las rutas limpias y la redirección de las direcciones <code>.html</code> antiguas. En la carta: el buscador, los filtros y la carta de respaldo. En reservas: el formulario, el resumen de errores y el resumen de la reserva. En móvil: el menú (abrir, Esc, cerrar al elegir un enlace). También la página 404.</p>
+
+<h3>Accesibilidad automática (axe-core)</h3>
+<p>Reglas evaluadas: <code>wcag2a</code>, <code>wcag2aa</code>, <code>wcag21a</code>, <code>wcag21aa</code>, <code>wcag22aa</code> y <code>best-practice</code>.</p>
+<table>
+  <thead><tr><th>Frontend</th><th>Pantallas revisadas</th><th>Violaciones</th></tr></thead>
+  <tbody>
+    <tr><td>Web pública</td><td>Inicio, carta, reservas, reservas con errores, 404</td><td class="ok">0</td></tr>
+    <tr><td>ERP</td><td>Ingreso, tablero, listado, ficha, auditoría, diálogo de nueva factura, formulario con errores, catálogo de productos, listado en móvil, menú lateral móvil</td><td class="ok">0</td></tr>
+  </tbody>
+</table>
+
+<h2>13. Problemas encontrados y solución</h2>
+<table>
+  <thead><tr><th style="width:30%">Problema</th><th style="width:35%">Causa</th><th>Solución</th></tr></thead>
+  <tbody>
+    <tr><td>Al recargar una ficha quedaban secciones duplicadas en pantalla.</td><td>La matriz de permisos y el historial usaban la misma <code>key</code> de React (el número de versión). React confundía los dos componentes.</td><td>Claves con prefijo: <code>'matriz-'+version</code>, <code>'hija-'+tabla+'-'+version</code> e <code>'historial-'+version</code>.</td></tr>
+    <tr><td>El botón "Guardar permisos" mostraba "Guardando…" mientras la confirmación seguía abierta.</td><td><code>Boton</code> muestra el estado ocupado mientras su acción no termina, y la acción incluía esperar la confirmación.</td><td>Un estado <code>guardando</code> explícito, que solo se activa al enviar de verdad.</td></tr>
+    <tr><td>axe marcó "tamaño de objetivo" en los enlaces del resumen de errores con tres errores.</td><td>Enlaces de una línea con altura menor a 24 px. El problema ya existía en la versión HTML.</td><td><code>display:inline-block; min-height:24px</code> en <code>.resumen-errores a</code> (WCAG 2.5.8).</td></tr>
+  </tbody>
+</table>
+
+<p>Además se tomaron dos precauciones de diseño, propias de pasar a una aplicación de una sola página:</p>
+<ul>
+  <li>El proveedor de diálogos está en la raíz, pero <code>&lt;PilaDialogos/&gt;</code> se dibuja dentro de <code>Aplicacion</code>. Así el contenido de los diálogos tiene acceso a la sesión.</li>
+  <li>Como ya no se recarga la página al navegar, <code>cerrarTodos()</code> cierra los diálogos abiertos al cambiar de ruta. Sus promesas se resuelven con <code>undefined</code>.</li>
+</ul>
+
+<h2>14. Limitaciones y pendientes</h2>
+<ul>
+  <li><strong>Tamaño del paquete del ERP:</strong> el JavaScript principal pesa unos 550 KB (151 KB comprimido), porque incluye las etiquetas y el esquema de las 53 tablas. Se subió el umbral del aviso de Vite a 600 KB, con un comentario en <code>vite.config.js</code>. Una mejora futura sería cargar cada pantalla con <code>React.lazy</code>.</li>
+  <li><strong>Publicación no verificada en producción:</strong> las pruebas se hicieron en local, con el servidor de Vite, la API local y una copia de la base. Falta comprobar el despliegue real en el hosting y la conexión con la API publicada en Render y con Supabase.</li>
+  <li><strong>Sin pruebas automáticas:</strong> la verificación fue manual y con axe. La lógica pura (<code>campos.js</code>, <code>registros.js</code>, <code>nucleo/</code>) quedó separada para poder agregar pruebas con Vitest más adelante.</li>
+  <li><strong>Buscador del catálogo:</strong> si el campo tiene texto, la primera pulsación de Esc lo borra y la segunda cierra el diálogo. Es el comportamiento normal del navegador y era igual en la versión HTML.</li>
+</ul>
+
+<h2>15. Cambios posteriores a la migración</h2>
+<ul>
+  <li><strong>Crear cuenta en el ERP</strong> (<code>#/crear-cuenta</code>, solo con la API). Un empleado activo se registra con su cédula, su usuario y su clave. La API agrega <code>POST /api/auth/registro</code>:
+    <ul>
+      <li>si el empleado ya tiene un usuario sin clave (como <code>admin</code> al instalar), lo activa y conserva sus roles;</li>
+      <li>si no tiene usuario, lo crea sin roles, y el administrador debe asignárselos;</li>
+      <li>si ya tiene una cuenta con clave, lo rechaza.</li>
+    </ul>
+    El registro corre en una transacción y tiene el mismo límite de intentos por IP que el ingreso.</li>
+  <li><strong>Pantalla de ingreso:</strong> se quitó la lista de módulos del subtítulo. El marco de las pantallas sin sesión pasó a un componente común, <code>MarcoIngreso.jsx</code>.</li>
+  <li><strong>Web pública:</strong> botón <strong>Acceso del personal</strong> en el pie de página, que lleva al ingreso del ERP. Su dirección se configura con <code>VITE_URL_ERP</code>. En desarrollo apunta al ERP local; al publicar, si no se define, el botón no aparece.</li>
+</ul>
+
+<h2>16. Métricas</h2>
+<table>
+  <thead><tr><th></th><th class="n">Versión HTML</th><th class="n">Versión React</th></tr></thead>
+  <tbody>
+    <tr><td>Web pública: archivos HTML</td><td class="n">4</td><td class="n">1</td></tr>
+    <tr><td>Web pública: líneas (HTML + JS + CSS)</td><td class="n">3800</td><td class="n">3526</td></tr>
+    <tr><td>ERP: archivos HTML</td><td class="n">2</td><td class="n">1 (+ redirección <code>login.html</code>)</td></tr>
+    <tr><td>ERP: líneas (HTML + JS + CSS)</td><td class="n">5181</td><td class="n">6232</td></tr>
+    <tr><td>Dependencias de ejecución</td><td class="n">0</td><td class="n">3 (react, react-dom, react-router)</td></tr>
+    <tr><td>Paso de compilación</td><td class="n">No</td><td class="n">Sí (Vite)</td></tr>
+    <tr><td>Violaciones axe en las pantallas revisadas</td><td class="n">0 (según su README)</td><td class="n">0</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

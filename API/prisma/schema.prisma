@@ -1,0 +1,868 @@
+// =========================================================================
+// ORM · Prisma — 53 modelos, uno por tabla de la base Domus Fuego (Supabase).
+// Reflejan las tablas tal como existen en PostgreSQL (scripts 01–09 de
+// BaseDatos/supabase). No se usa "prisma migrate": la estructura la manda la
+// base; si cambia una tabla, se actualiza este archivo y se corre "npm run generate".
+// Las relaciones (@relation) salen de las llaves foráneas reales.
+// =========================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Facturas · módulo Ventas
+model facturas {
+  id_factura String @db.Char(10) @id @default(dbgenerated("fn_generar_id('FAC'::text, 'seq_facturas'::text)"))
+  id_cliente String @db.Char(10)
+  id_empleado String @db.Char(10)
+  fac_descripcion String? @db.VarChar(60)
+  fac_fecha DateTime @db.Timestamptz(6) @default(now())
+  fac_subtotal Decimal @db.Decimal(10, 2) @default(0)
+  fac_descuento Decimal @db.Decimal(10, 2) @default(0)
+  fac_iva Decimal @db.Decimal(10, 2) @default(0)
+  fac_formapago String @db.VarChar(20) @default("EFECTIVO")
+  fac_total Decimal @db.Decimal(10, 2) @default(0)
+  fac_costo_total Decimal @db.Decimal(10, 2) @default(0)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_fac String @db.Char(3) @default("ABI")
+
+  cliente clientes @relation("facturas__facturas_id_cliente_fkey", fields: [id_cliente], references: [id_cliente], onDelete: NoAction, onUpdate: NoAction)
+  empleado empleados @relation("facturas__facturas_id_empleado_fkey", fields: [id_empleado], references: [id_empleado], onDelete: NoAction, onUpdate: NoAction)
+  proxfac_por_factura proxfac[] @relation("proxfac__proxfac_id_factura_fkey")
+  comandas_por_factura comandas[] @relation("comandas__comandas_id_factura_fkey")
+}
+
+/// Detalle de facturas · módulo Ventas
+model proxfac {
+  id_factura String @db.Char(10)
+  pxf_linea Int @db.SmallInt
+  id_producto String @db.Char(10)
+  pxf_cantidad Int
+  pxf_precio Decimal @db.Decimal(10, 2)
+  pxf_subtotal Decimal @db.Decimal(10, 2) @default(0)
+  pxf_observacion String? @db.VarChar(150)
+  pxf_costo Decimal @db.Decimal(10, 2) @default(0)
+  estado_pxf String @db.Char(3) @default("ABI")
+
+  factura facturas @relation("proxfac__proxfac_id_factura_fkey", fields: [id_factura], references: [id_factura], onDelete: NoAction, onUpdate: NoAction)
+  producto productos_menu @relation("proxfac__proxfac_id_producto_fkey", fields: [id_producto], references: [id_producto], onDelete: NoAction, onUpdate: NoAction)
+  proxfacxmod_por_proxfac proxfacxmod[] @relation("proxfacxmod__fk_pfm_linea")
+  proxcom_por_proxfac proxcom[] @relation("proxcom__fk_proxcom_linea")
+
+  @@id([id_factura, pxf_linea])
+}
+
+/// Modificadores vendidos · módulo Ventas
+model proxfacxmod {
+  id_factura String @db.Char(10)
+  pxf_linea Int @db.SmallInt
+  id_modificador String @db.Char(10)
+  pfm_precio_extra Decimal @db.Decimal(10, 2) @default(0)
+
+  proxfac proxfac @relation("proxfacxmod__fk_pfm_linea", fields: [id_factura, pxf_linea], references: [id_factura, pxf_linea], onDelete: NoAction, onUpdate: NoAction)
+  modificador modificadores @relation("proxfacxmod__proxfacxmod_id_modificador_fkey", fields: [id_modificador], references: [id_modificador], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_factura, pxf_linea, id_modificador])
+}
+
+/// Comandas · módulo Ventas
+model comandas {
+  id_comanda String @db.Char(10) @id @default(dbgenerated("fn_generar_id('COM'::text, 'seq_comandas'::text)"))
+  id_factura String @db.Char(10)
+  com_area String @db.Char(3)
+  com_descripcion String? @db.VarChar(60)
+  com_fechahora DateTime @db.Timestamptz(6) @default(now())
+  com_fecha_despacho DateTime? @db.Timestamptz(6)
+  com_num_produc Int @default(0)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_com String @db.Char(3) @default("PEN")
+
+  factura facturas @relation("comandas__comandas_id_factura_fkey", fields: [id_factura], references: [id_factura], onDelete: NoAction, onUpdate: NoAction)
+  proxcom_por_comanda proxcom[] @relation("proxcom__proxcom_id_comanda_fkey")
+
+  @@unique([id_factura, com_area])
+}
+
+/// Detalle de comandas · módulo Ventas
+model proxcom {
+  id_comanda String @db.Char(10)
+  id_factura String @db.Char(10)
+  pxf_linea Int @db.SmallInt
+  id_producto String @db.Char(10)
+  pxc_cantidad Int
+  pxc_qty_entregada Int @default(0)
+  pxc_motivo String? @db.VarChar(60)
+  estado_pxc String @db.Char(3) @default("PEN")
+
+  proxfac proxfac @relation("proxcom__fk_proxcom_linea", fields: [id_factura, pxf_linea], references: [id_factura, pxf_linea], onDelete: NoAction, onUpdate: NoAction)
+  comanda comandas @relation("proxcom__proxcom_id_comanda_fkey", fields: [id_comanda], references: [id_comanda], onDelete: NoAction, onUpdate: NoAction)
+  producto productos_menu @relation("proxcom__proxcom_id_producto_fkey", fields: [id_producto], references: [id_producto], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_comanda, pxf_linea])
+}
+
+/// Reservas · módulo Ventas
+model reservas {
+  id_reserva String @db.Char(10) @id @default(dbgenerated("fn_generar_id('RES'::text, 'seq_reservas'::text)"))
+  id_cliente String? @db.Char(10)
+  res_nombre_contacto String @db.VarChar(60)
+  res_telefono String @db.VarChar(15)
+  res_mail String? @db.VarChar(60)
+  res_fecha DateTime @db.Date
+  res_hora DateTime @db.Time(6)
+  res_num_personas Int @db.SmallInt
+  res_ocasion String? @db.VarChar(40)
+  res_observaciones String? @db.VarChar(250)
+  res_origen String @db.Char(3) @default("WEB")
+  res_fecha_registro DateTime @db.Timestamptz(6) @default(now())
+  id_empleado String? @db.Char(10)
+  res_motivo_cancelacion String? @db.VarChar(150)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_res String @db.Char(3) @default("PEN")
+
+  cliente clientes? @relation("reservas__reservas_id_cliente_fkey", fields: [id_cliente], references: [id_cliente], onDelete: NoAction, onUpdate: NoAction)
+  empleado empleados? @relation("reservas__reservas_id_empleado_fkey", fields: [id_empleado], references: [id_empleado], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Clientes · módulo Ventas
+model clientes {
+  id_cliente String @db.Char(10) @id @default(dbgenerated("fn_generar_id('CLI'::text, 'seq_clientes'::text)"))
+  cli_nombre String @db.VarChar(60)
+  cli_ruc_ced String @db.VarChar(13) @unique
+  cli_telefono String? @db.VarChar(10)
+  cli_mail String? @db.VarChar(60)
+  id_ciudad String @db.Char(3)
+  cli_celular String? @db.VarChar(10)
+  cli_direccion String? @db.VarChar(80)
+  cli_montomaxcredito Decimal @db.Decimal(10, 2) @default(0)
+  cli_descuento Decimal @db.Decimal(5, 2) @default(0)
+  estado_cli String @db.Char(3) @default("ACT")
+
+  facturas_por_cliente facturas[] @relation("facturas__facturas_id_cliente_fkey")
+  reservas_por_cliente reservas[] @relation("reservas__reservas_id_cliente_fkey")
+  ciudad ciudades @relation("clientes__clientes_id_ciudad_fkey", fields: [id_ciudad], references: [id_ciudad], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Platos y bebidas · módulo Menú y recetas
+model productos_menu {
+  id_producto String @db.Char(10) @id @default(dbgenerated("fn_generar_id('PRO'::text, 'seq_productos'::text)"))
+  id_categoria String @db.Char(10)
+  pro_descripcion String @db.VarChar(60)
+  pro_detalle String? @db.VarChar(250)
+  pro_porcion String? @db.VarChar(20)
+  pro_costo_receta Decimal @db.Decimal(10, 4) @default(0)
+  pro_precio_venta Decimal @db.Decimal(10, 2)
+  pro_requiere_preparacion Boolean @default(true)
+  pro_area_preparacion String @db.Char(3) @default("COC")
+  pro_imagen_url String? @db.VarChar(255)
+  pro_visible_web Boolean @default(true)
+  pro_orden Int @default(0)
+  estado_prod String @db.Char(3) @default("ACT")
+
+  proxfac_por_producto proxfac[] @relation("proxfac__proxfac_id_producto_fkey")
+  proxcom_por_producto proxcom[] @relation("proxcom__proxcom_id_producto_fkey")
+  categoria categorias @relation("productos_menu__productos_menu_id_categoria_fkey", fields: [id_categoria], references: [id_categoria], onDelete: NoAction, onUpdate: NoAction)
+  recetas_por_producto recetas[] @relation("recetas__recetas_id_producto_fkey")
+  productosxgrupos_por_producto productosxgrupos[] @relation("productosxgrupos__productosxgrupos_id_producto_fkey")
+
+  @@unique([id_categoria, pro_descripcion])
+}
+
+/// Recetas · módulo Menú y recetas
+model recetas {
+  id_receta String @db.Char(10) @id @default(dbgenerated("fn_generar_id('RCT'::text, 'seq_recetas'::text)"))
+  id_producto String @db.Char(10)
+  id_insumo String @db.Char(10)
+  rec_cantidad Decimal @db.Decimal(10, 2)
+  rec_porcentaje_merma Decimal @db.Decimal(5, 2) @default(0)
+  rec_instrucciones String? @db.VarChar(150)
+
+  insumo insumos @relation("recetas__recetas_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  producto productos_menu @relation("recetas__recetas_id_producto_fkey", fields: [id_producto], references: [id_producto], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([id_producto, id_insumo])
+}
+
+/// Grupos de opciones · módulo Menú y recetas
+model grupos_modificadores {
+  id_grupo String @db.Char(10) @id @default(dbgenerated("fn_generar_id('GMO'::text, 'seq_grupos_mod'::text)"))
+  gmo_nombre String @db.VarChar(40) @unique
+  gmo_min_seleccion Int @default(0)
+  gmo_max_seleccion Int @default(1)
+  estado_gmo String @db.Char(3) @default("ACT")
+
+  modificadores_por_grupo modificadores[] @relation("modificadores__modificadores_id_grupo_fkey")
+  productosxgrupos_por_grupo productosxgrupos[] @relation("productosxgrupos__productosxgrupos_id_grupo_fkey")
+}
+
+/// Opciones (modificadores) · módulo Menú y recetas
+model modificadores {
+  id_modificador String @db.Char(10) @id @default(dbgenerated("fn_generar_id('MOD'::text, 'seq_modificadores'::text)"))
+  id_grupo String @db.Char(10)
+  mod_nombre String @db.VarChar(40)
+  mod_precio_extra Decimal @db.Decimal(10, 2) @default(0)
+  mod_orden Int @default(0)
+  estado_mod String @db.Char(3) @default("ACT")
+
+  proxfacxmod_por_modificador proxfacxmod[] @relation("proxfacxmod__proxfacxmod_id_modificador_fkey")
+  grupo grupos_modificadores @relation("modificadores__modificadores_id_grupo_fkey", fields: [id_grupo], references: [id_grupo], onDelete: NoAction, onUpdate: NoAction)
+  modificadoresxinsumos_por_modificador modificadoresxinsumos[] @relation("modificadoresxinsumos__modificadoresxinsumos_id_modificador_fkey")
+
+  @@unique([id_grupo, mod_nombre])
+}
+
+/// Opciones por producto · módulo Menú y recetas
+model productosxgrupos {
+  id_producto String @db.Char(10)
+  id_grupo String @db.Char(10)
+  pxg_orden Int @default(0)
+
+  grupo grupos_modificadores @relation("productosxgrupos__productosxgrupos_id_grupo_fkey", fields: [id_grupo], references: [id_grupo], onDelete: NoAction, onUpdate: NoAction)
+  producto productos_menu @relation("productosxgrupos__productosxgrupos_id_producto_fkey", fields: [id_producto], references: [id_producto], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_producto, id_grupo])
+}
+
+/// Insumos por opción · módulo Menú y recetas
+model modificadoresxinsumos {
+  id_modificador String @db.Char(10)
+  id_insumo String @db.Char(10)
+  mxi_cantidad Decimal @db.Decimal(10, 2)
+  mxi_porcentaje_merma Decimal @db.Decimal(5, 2) @default(0)
+
+  insumo insumos @relation("modificadoresxinsumos__modificadoresxinsumos_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  modificador modificadores @relation("modificadoresxinsumos__modificadoresxinsumos_id_modificador_fkey", fields: [id_modificador], references: [id_modificador], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_modificador, id_insumo])
+}
+
+/// Insumos · módulo Inventario
+model insumos {
+  id_insumo String @db.Char(10) @id @default(dbgenerated("fn_generar_id('INS'::text, 'seq_insumos'::text)"))
+  id_categoria String? @db.Char(10)
+  ins_descripcion String @db.VarChar(60) @unique
+  id_um_base String @db.Char(3)
+  ins_costo_promedio Decimal @db.Decimal(10, 4) @default(0)
+  ins_stock_minimo Decimal @db.Decimal(10, 2) @default(0)
+  ins_stock_actual Decimal @db.Decimal(10, 2) @default(0)
+  ins_es_perecedero Boolean @default(false)
+  ins_es_subreceta Boolean @default(false)
+  ins_rendimiento_receta Decimal? @db.Decimal(10, 2)
+  ins_dias_vida_util Int?
+  estado_ins String @db.Char(3) @default("ACT")
+
+  recetas_por_insumo recetas[] @relation("recetas__recetas_id_insumo_fkey")
+  modificadoresxinsumos_por_insumo modificadoresxinsumos[] @relation("modificadoresxinsumos__modificadoresxinsumos_id_insumo_fkey")
+  categoria categorias? @relation("insumos__insumos_id_categoria_fkey", fields: [id_categoria], references: [id_categoria], onDelete: NoAction, onUpdate: NoAction)
+  um_base unidades_medida @relation("insumos__insumos_id_um_base_fkey", fields: [id_um_base], references: [id_unidad_medida], onDelete: NoAction, onUpdate: NoAction)
+  lotes_insumos_por_insumo lotes_insumos[] @relation("lotes_insumos__lotes_insumos_id_insumo_fkey")
+  movimientos_inventario_por_insumo movimientos_inventario[] @relation("movimientos_inventario__movimientos_inventario_id_insumo_fkey")
+  producciones_por_insumo producciones[] @relation("producciones__producciones_id_insumo_fkey")
+  recetas_subreceta_por_insumo recetas_subreceta[] @relation("recetas_subreceta__recetas_subreceta_id_insumo_fkey")
+  recetas_subreceta_por_subreceta recetas_subreceta[] @relation("recetas_subreceta__recetas_subreceta_id_subreceta_fkey")
+  conversiones_um_por_insumo conversiones_um[] @relation("conversiones_um__conversiones_um_id_insumo_fkey")
+  insxoc_por_insumo insxoc[] @relation("insxoc__insxoc_id_insumo_fkey")
+  insxrec_por_insumo insxrec[] @relation("insxrec__insxrec_id_insumo_fkey")
+}
+
+/// Lotes · módulo Inventario
+model lotes_insumos {
+  id_lote String @db.Char(10) @id @default(dbgenerated("fn_generar_id('LOT'::text, 'seq_lotes'::text)"))
+  id_insumo String @db.Char(10)
+  lot_origen String @db.Char(3) @default("REC")
+  id_recibo String? @db.Char(10)
+  id_produccion String? @db.Char(10)
+  lot_codigo_proveedor String? @db.VarChar(30)
+  lot_fecha_ingreso DateTime @db.Date @default(dbgenerated("CURRENT_DATE"))
+  lot_fecha_caducidad DateTime? @db.Date
+  lot_qty_inicial Decimal @db.Decimal(10, 2)
+  lot_qty_disponible Decimal @db.Decimal(10, 2)
+  lot_costo_unitario Decimal @db.Decimal(10, 4) @default(0)
+  estado_lot String @db.Char(3) @default("ACT")
+
+  insumo insumos @relation("lotes_insumos__lotes_insumos_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  produccion producciones? @relation("lotes_insumos__lotes_insumos_id_produccion_fkey", fields: [id_produccion], references: [id_produccion], onDelete: NoAction, onUpdate: NoAction)
+  recibo recepciones? @relation("lotes_insumos__lotes_insumos_id_recibo_fkey", fields: [id_recibo], references: [id_recibo], onDelete: NoAction, onUpdate: NoAction)
+  movimientos_inventario_por_lote movimientos_inventario[] @relation("movimientos_inventario__movimientos_inventario_id_lote_fkey")
+  insxaju_por_lotes_insumos insxaju[] @relation("insxaju__fk_insxaju_lote")
+
+  @@unique([id_lote, id_insumo])
+}
+
+/// Kárdex · módulo Inventario
+model movimientos_inventario {
+  id_movimiento String @db.Char(10) @id @default(dbgenerated("fn_generar_id('M'::text, 'seq_movimientos'::text)"))
+  mov_fechahora DateTime @db.Timestamptz(6) @default(now())
+  id_insumo String @db.Char(10)
+  id_lote String @db.Char(10)
+  mov_tipo String @db.Char(3)
+  mov_documento String? @db.Char(10)
+  mov_cantidad Decimal @db.Decimal(10, 2)
+  mov_costo_unitario Decimal @db.Decimal(10, 4) @default(0)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+
+  insumo insumos @relation("movimientos_inventario__movimientos_inventario_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  lote lotes_insumos @relation("movimientos_inventario__movimientos_inventario_id_lote_fkey", fields: [id_lote], references: [id_lote], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Ajustes de inventario · módulo Inventario
+model ajustes {
+  id_ajuste String @db.Char(10) @id @default(dbgenerated("fn_generar_id('AJU'::text, 'seq_ajustes'::text)"))
+  id_empleado String @db.Char(10)
+  aju_descripcion String @db.VarChar(60)
+  aju_fechahora DateTime @db.Timestamptz(6) @default(now())
+  aju_num_produc Int @default(0)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_aju String @db.Char(3) @default("ABI")
+
+  empleado empleados @relation("ajustes__ajustes_id_empleado_fkey", fields: [id_empleado], references: [id_empleado], onDelete: NoAction, onUpdate: NoAction)
+  insxaju_por_ajuste insxaju[] @relation("insxaju__insxaju_id_ajuste_fkey")
+}
+
+/// Detalle de ajustes · módulo Inventario
+model insxaju {
+  id_ajuste String @db.Char(10)
+  id_lote String @db.Char(10)
+  id_insumo String @db.Char(10)
+  ixa_cantidad Decimal @db.Decimal(10, 2)
+  ixa_qty_ajustada Decimal? @db.Decimal(10, 2)
+  ixa_tipo_motivo String @db.VarChar(25)
+  ixa_observacion String? @db.VarChar(150)
+  estado_ixa String @db.Char(3) @default("ABI")
+
+  lotes_insumos lotes_insumos @relation("insxaju__fk_insxaju_lote", fields: [id_lote, id_insumo], references: [id_lote, id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  ajuste ajustes @relation("insxaju__insxaju_id_ajuste_fkey", fields: [id_ajuste], references: [id_ajuste], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_ajuste, id_lote])
+}
+
+/// Producción interna · módulo Inventario
+model producciones {
+  id_produccion String @db.Char(10) @id @default(dbgenerated("fn_generar_id('OP'::text, 'seq_producciones'::text)"))
+  id_insumo String @db.Char(10)
+  id_empleado String @db.Char(10)
+  prd_cantidad Decimal @db.Decimal(10, 2)
+  prd_fechahora DateTime @db.Timestamptz(6) @default(now())
+  prd_fecha_caducidad DateTime? @db.Date
+  prd_costo_total Decimal @db.Decimal(10, 2) @default(0)
+  prd_observacion String? @db.VarChar(150)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_prd String @db.Char(3) @default("ABI")
+
+  lotes_insumos_por_produccion lotes_insumos[] @relation("lotes_insumos__lotes_insumos_id_produccion_fkey")
+  empleado empleados @relation("producciones__producciones_id_empleado_fkey", fields: [id_empleado], references: [id_empleado], onDelete: NoAction, onUpdate: NoAction)
+  insumo insumos @relation("producciones__producciones_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Recetas de sub-recetas · módulo Inventario
+model recetas_subreceta {
+  id_receta_sub String @db.Char(10) @id @default(dbgenerated("fn_generar_id('RSB'::text, 'seq_recetas_sub'::text)"))
+  id_subreceta String @db.Char(10)
+  id_insumo String @db.Char(10)
+  rsu_cantidad Decimal @db.Decimal(10, 2)
+  rsu_porcentaje_merma Decimal @db.Decimal(5, 2) @default(0)
+  rsu_instrucciones String? @db.VarChar(150)
+
+  insumo insumos @relation("recetas_subreceta__recetas_subreceta_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  subreceta insumos @relation("recetas_subreceta__recetas_subreceta_id_subreceta_fkey", fields: [id_subreceta], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([id_subreceta, id_insumo])
+}
+
+/// Conversiones de unidad · módulo Inventario
+model conversiones_um {
+  id_conversion String @db.Char(10) @id @default(dbgenerated("fn_generar_id('CNV'::text, 'seq_conversiones'::text)"))
+  id_insumo String @db.Char(10)
+  id_um_origen String @db.Char(3)
+  id_um_destino String @db.Char(3)
+  factor_conversion Decimal @db.Decimal(10, 4)
+
+  insumo insumos @relation("conversiones_um__conversiones_um_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  um_destino unidades_medida @relation("conversiones_um__conversiones_um_id_um_destino_fkey", fields: [id_um_destino], references: [id_unidad_medida], onDelete: NoAction, onUpdate: NoAction)
+  um_origen unidades_medida @relation("conversiones_um__conversiones_um_id_um_origen_fkey", fields: [id_um_origen], references: [id_unidad_medida], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([id_insumo, id_um_origen])
+}
+
+/// Órdenes de compra · módulo Compras
+model compras {
+  id_compra String @db.Char(10) @id @default(dbgenerated("fn_generar_id('OC'::text, 'seq_compras'::text)"))
+  id_proveedor String @db.Char(10)
+  oc_fecha DateTime @db.Timestamptz(6) @default(now())
+  oc_fechaentrega DateTime? @db.Timestamptz(6)
+  oc_subtotal Decimal @db.Decimal(10, 2) @default(0)
+  oc_iva Decimal @db.Decimal(10, 2) @default(0)
+  oc_total Decimal @db.Decimal(10, 2) @default(0)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_oc String @db.Char(3) @default("ABI")
+
+  proveedor proveedores @relation("compras__compras_id_proveedor_fkey", fields: [id_proveedor], references: [id_proveedor], onDelete: NoAction, onUpdate: NoAction)
+  insxoc_por_compra insxoc[] @relation("insxoc__insxoc_id_compra_fkey")
+  recepciones_por_compra recepciones[] @relation("recepciones__recepciones_id_compra_fkey")
+}
+
+/// Detalle de compras · módulo Compras
+model insxoc {
+  id_compra String @db.Char(10)
+  id_insumo String @db.Char(10)
+  id_um_compra String @db.Char(3)
+  ixo_cantidad Decimal @db.Decimal(10, 2)
+  ixo_valor Decimal @db.Decimal(10, 4)
+  ixo_subtotal Decimal @db.Decimal(10, 2) @default(0)
+  estado_ixo String @db.Char(3) @default("ABI")
+
+  compra compras @relation("insxoc__insxoc_id_compra_fkey", fields: [id_compra], references: [id_compra], onDelete: NoAction, onUpdate: NoAction)
+  insumo insumos @relation("insxoc__insxoc_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  um_compra unidades_medida @relation("insxoc__insxoc_id_um_compra_fkey", fields: [id_um_compra], references: [id_unidad_medida], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_compra, id_insumo])
+}
+
+/// Recepciones · módulo Compras
+model recepciones {
+  id_recibo String @db.Char(10) @id @default(dbgenerated("fn_generar_id('REC'::text, 'seq_recepciones'::text)"))
+  id_compra String @db.Char(10)
+  rec_descripcion String? @db.VarChar(60)
+  rec_fechahora DateTime @db.Timestamptz(6) @default(now())
+  rec_num_produc Int @default(0)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_rec String @db.Char(3) @default("PEN")
+
+  lotes_insumos_por_recibo lotes_insumos[] @relation("lotes_insumos__lotes_insumos_id_recibo_fkey")
+  compra compras @relation("recepciones__recepciones_id_compra_fkey", fields: [id_compra], references: [id_compra], onDelete: NoAction, onUpdate: NoAction)
+  insxrec_por_recibo insxrec[] @relation("insxrec__insxrec_id_recibo_fkey")
+}
+
+/// Detalle de recepciones · módulo Compras
+model insxrec {
+  id_recibo String @db.Char(10)
+  id_insumo String @db.Char(10)
+  id_um_compra String @db.Char(3)
+  ixr_cantidad Decimal @db.Decimal(10, 2)
+  ixr_qty_recibida Decimal @db.Decimal(10, 2) @default(0)
+  ixr_lote_proveedor String? @db.VarChar(30)
+  ixr_fecha_caducidad DateTime? @db.Date
+  ixr_motivo String? @db.VarChar(60)
+  estado_ixr String @db.Char(3) @default("PEN")
+
+  insumo insumos @relation("insxrec__insxrec_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  recibo recepciones @relation("insxrec__insxrec_id_recibo_fkey", fields: [id_recibo], references: [id_recibo], onDelete: NoAction, onUpdate: NoAction)
+  um_compra unidades_medida @relation("insxrec__insxrec_id_um_compra_fkey", fields: [id_um_compra], references: [id_unidad_medida], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_recibo, id_insumo])
+}
+
+/// Proveedores · módulo Compras
+model proveedores {
+  id_proveedor String @db.Char(10) @id @default(dbgenerated("fn_generar_id('PRV'::text, 'seq_proveedores'::text)"))
+  prv_nombre String @db.VarChar(60)
+  prv_ruc_ced String @db.VarChar(13) @unique
+  prv_telefono String? @db.VarChar(10)
+  prv_mail String? @db.VarChar(60)
+  id_ciudad String @db.Char(3)
+  prv_celular String? @db.VarChar(10)
+  prv_direccion String? @db.VarChar(80)
+  estado_prv String @db.Char(3) @default("ACT")
+
+  compras_por_proveedor compras[] @relation("compras__compras_id_proveedor_fkey")
+  ciudad ciudades @relation("proveedores__proveedores_id_ciudad_fkey", fields: [id_ciudad], references: [id_ciudad], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Empleados · módulo Talento humano
+model empleados {
+  id_empleado String @db.Char(10) @id @default(dbgenerated("fn_generar_id('EMP'::text, 'seq_empleados'::text)"))
+  id_departamento String @db.Char(10)
+  emp_cedula String @db.VarChar(20) @unique
+  emp_apellido1 String @db.VarChar(30)
+  emp_apellido2 String? @db.VarChar(30)
+  emp_nombre1 String @db.VarChar(30)
+  emp_nombre2 String? @db.VarChar(30)
+  emp_sexo String? @db.Char(1)
+  emp_fechanacimiento DateTime @db.Date
+  emp_sueldo Decimal @db.Decimal(10, 2)
+  emp_direccion String? @db.VarChar(80)
+  emp_telefono String? @db.VarChar(10)
+  emp_celular String? @db.VarChar(10)
+  emp_fotografia String? @db.VarChar(255)
+  emp_mail String? @db.VarChar(60)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_emp String @db.Char(3) @default("ACT")
+
+  facturas_por_empleado facturas[] @relation("facturas__facturas_id_empleado_fkey")
+  reservas_por_empleado reservas[] @relation("reservas__reservas_id_empleado_fkey")
+  ajustes_por_empleado ajustes[] @relation("ajustes__ajustes_id_empleado_fkey")
+  producciones_por_empleado producciones[] @relation("producciones__producciones_id_empleado_fkey")
+  departamento departamentos @relation("empleados__empleados_id_departamento_fkey", fields: [id_departamento], references: [id_departamento], onDelete: NoAction, onUpdate: NoAction)
+  departamentos_por_empleado departamentos[] @relation("departamentos__fk_departamentos_responsable")
+  cargosxempleado_por_empleado cargosxempleado[] @relation("cargosxempleado__cargosxempleado_id_empleado_fkey")
+  cargas_por_empleado cargas[] @relation("cargas__cargas_id_empleado_fkey")
+  pagxemp_por_empleado pagxemp[] @relation("pagxemp__pagxemp_id_empleado_fkey")
+  usuarios_por_empleado usuarios? @relation("usuarios__usuarios_id_empleado_fkey")
+}
+
+/// Departamentos · módulo Talento humano
+model departamentos {
+  id_departamento String @db.Char(10) @id @default(dbgenerated("fn_generar_id('DEP'::text, 'seq_departamentos'::text)"))
+  id_empleado String? @db.Char(10)
+  dep_nombre String @db.VarChar(30) @unique
+  dep_telefono String? @db.VarChar(10)
+  dep_mail String? @db.VarChar(60)
+  estado_dep String @db.Char(3) @default("ACT")
+
+  empleados_por_departamento empleados[] @relation("empleados__empleados_id_departamento_fkey")
+  empleado empleados? @relation("departamentos__fk_departamentos_responsable", fields: [id_empleado], references: [id_empleado], onDelete: NoAction, onUpdate: NoAction)
+  centros_costos_por_departamento centros_costos[] @relation("centros_costos__centros_costos_id_departamento_fkey")
+}
+
+/// Cargos · módulo Talento humano
+model cargos {
+  id_cargo String @db.Char(10) @id @default(dbgenerated("fn_generar_id('CGO'::text, 'seq_cargos'::text)"))
+  cgo_descripcion String @db.VarChar(40) @unique
+  estado_cgo String @db.Char(3) @default("ACT")
+
+  cargosxempleado_por_cargo cargosxempleado[] @relation("cargosxempleado__cargosxempleado_id_cargo_fkey")
+}
+
+/// Cargos por empleado · módulo Talento humano
+model cargosxempleado {
+  id_cargo String @db.Char(10)
+  id_empleado String @db.Char(10)
+  cxe_fecha_inicio DateTime @db.Date
+  cxe_fecha_fin DateTime? @db.Date
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_cxe String @db.Char(3) @default("ACT")
+
+  cargo cargos @relation("cargosxempleado__cargosxempleado_id_cargo_fkey", fields: [id_cargo], references: [id_cargo], onDelete: NoAction, onUpdate: NoAction)
+  empleado empleados @relation("cargosxempleado__cargosxempleado_id_empleado_fkey", fields: [id_empleado], references: [id_empleado], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_cargo, id_empleado, cxe_fecha_inicio])
+}
+
+/// Cargas familiares · módulo Talento humano
+model cargas {
+  id_carga String @db.Char(10) @id @default(dbgenerated("fn_generar_id('CAR'::text, 'seq_cargas'::text)"))
+  id_empleado String @db.Char(10)
+  car_cedula String @db.VarChar(20)
+  car_apellido1 String @db.VarChar(30)
+  car_apellido2 String? @db.VarChar(30)
+  car_nombre1 String @db.VarChar(30)
+  car_nombre2 String? @db.VarChar(30)
+  car_sexo String? @db.Char(1)
+  car_fechanacimiento DateTime @db.Date
+  car_parentesco String? @db.VarChar(20)
+  car_estadocivil String? @db.VarChar(20)
+  car_dependencia String? @db.VarChar(20)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_car String @db.Char(3) @default("ACT")
+
+  empleado empleados @relation("cargas__cargas_id_empleado_fkey", fields: [id_empleado], references: [id_empleado], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Roles de pago · módulo Talento humano
+model pagos {
+  id_pago String @db.Char(10) @id @default(dbgenerated("fn_generar_id('PAG'::text, 'seq_pagos'::text)"))
+  pag_descripcion String @db.VarChar(40)
+  pag_fecha_inicio DateTime @db.Date
+  pag_fecha_fin DateTime @db.Date
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_pag String @db.Char(3) @default("ABI")
+
+  pagxemp_por_pago pagxemp[] @relation("pagxemp__pagxemp_id_pago_fkey")
+}
+
+/// Nómina por empleado · módulo Talento humano
+model pagxemp {
+  id_pago String @db.Char(10)
+  id_empleado String @db.Char(10)
+  pxe_sueldo Decimal @db.Decimal(10, 2) @default(0)
+  pxe_bonificaciones Decimal @db.Decimal(10, 2) @default(0)
+  pxe_descuentos Decimal @db.Decimal(10, 2) @default(0)
+  pxe_valor_neto Decimal @db.Decimal(10, 2) @default(0)
+  estado_pxe String @db.Char(3) @default("ABI")
+
+  empleado empleados @relation("pagxemp__pagxemp_id_empleado_fkey", fields: [id_empleado], references: [id_empleado], onDelete: NoAction, onUpdate: NoAction)
+  pago pagos @relation("pagxemp__pagxemp_id_pago_fkey", fields: [id_pago], references: [id_pago], onDelete: NoAction, onUpdate: NoAction)
+  bonxempxpag_por_pagxemp bonxempxpag[] @relation("bonxempxpag__fk_bxe_pagxemp")
+  desxempxpag_por_pagxemp desxempxpag[] @relation("desxempxpag__fk_dxe_pagxemp")
+
+  @@id([id_pago, id_empleado])
+}
+
+/// Tipos de bonificación · módulo Talento humano
+model bonificaciones {
+  id_bonificacion String @db.Char(10) @id @default(dbgenerated("fn_generar_id('BON'::text, 'seq_bonificaciones'::text)"))
+  bon_descripcion String @db.VarChar(40) @unique
+  bon_valor Decimal @db.Decimal(10, 2) @default(0)
+  estado_bon String @db.Char(3) @default("ACT")
+
+  bonxempxpag_por_bonificacion bonxempxpag[] @relation("bonxempxpag__bonxempxpag_id_bonificacion_fkey")
+}
+
+/// Bonificaciones en nómina · módulo Talento humano
+model bonxempxpag {
+  id_pago String @db.Char(10)
+  id_empleado String @db.Char(10)
+  id_bonificacion String @db.Char(10)
+  bxe_fecha DateTime @db.Date @default(dbgenerated("CURRENT_DATE"))
+  bxe_valor Decimal @db.Decimal(10, 2)
+  estado_bxe String @db.Char(3) @default("ABI")
+
+  bonificacion bonificaciones @relation("bonxempxpag__bonxempxpag_id_bonificacion_fkey", fields: [id_bonificacion], references: [id_bonificacion], onDelete: NoAction, onUpdate: NoAction)
+  pagxemp pagxemp @relation("bonxempxpag__fk_bxe_pagxemp", fields: [id_pago, id_empleado], references: [id_pago, id_empleado], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_pago, id_empleado, id_bonificacion, bxe_fecha])
+}
+
+/// Tipos de descuento · módulo Talento humano
+model descuentos {
+  id_descuento String @db.Char(10) @id @default(dbgenerated("fn_generar_id('DES'::text, 'seq_descuentos'::text)"))
+  des_descripcion String @db.VarChar(40) @unique
+  des_valor Decimal @db.Decimal(10, 2) @default(0)
+  estado_des String @db.Char(3) @default("ACT")
+
+  desxempxpag_por_descuento desxempxpag[] @relation("desxempxpag__desxempxpag_id_descuento_fkey")
+}
+
+/// Descuentos en nómina · módulo Talento humano
+model desxempxpag {
+  id_pago String @db.Char(10)
+  id_empleado String @db.Char(10)
+  id_descuento String @db.Char(10)
+  dxe_fecha DateTime @db.Date @default(dbgenerated("CURRENT_DATE"))
+  dxe_valor Decimal @db.Decimal(10, 2)
+  estado_dxe String @db.Char(3) @default("ABI")
+
+  descuento descuentos @relation("desxempxpag__desxempxpag_id_descuento_fkey", fields: [id_descuento], references: [id_descuento], onDelete: NoAction, onUpdate: NoAction)
+  pagxemp pagxemp @relation("desxempxpag__fk_dxe_pagxemp", fields: [id_pago, id_empleado], references: [id_pago, id_empleado], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_pago, id_empleado, id_descuento, dxe_fecha])
+}
+
+/// Asientos contables · módulo Contabilidad
+model asientos {
+  id_asiento String @db.Char(10) @id @default(dbgenerated("fn_generar_id('ASI'::text, 'seq_asientos'::text)"))
+  asi_descripcion String @db.VarChar(60)
+  asi_total_debe Decimal @db.Decimal(12, 2) @default(0)
+  asi_total_haber Decimal @db.Decimal(12, 2) @default(0)
+  asi_fechahora DateTime @db.Timestamptz(6) @default(now())
+  asi_origen String @db.Char(3) @default("MAN")
+  asi_documento String? @db.Char(10)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_asi String @db.Char(3) @default("ABI")
+
+  ctaxasi_por_asiento ctaxasi[] @relation("ctaxasi__ctaxasi_id_asiento_fkey")
+}
+
+/// Detalle de asientos · módulo Contabilidad
+model ctaxasi {
+  id_asiento String @db.Char(10)
+  cxa_linea Int @db.SmallInt
+  id_cuenta String @db.VarChar(15)
+  id_centrocosto String? @db.Char(10)
+  cxa_debe Decimal @db.Decimal(12, 2) @default(0)
+  cxa_haber Decimal @db.Decimal(12, 2) @default(0)
+  estado_cxa String @db.Char(3) @default("ABI")
+
+  asiento asientos @relation("ctaxasi__ctaxasi_id_asiento_fkey", fields: [id_asiento], references: [id_asiento], onDelete: NoAction, onUpdate: NoAction)
+  centrocosto centros_costos? @relation("ctaxasi__ctaxasi_id_centrocosto_fkey", fields: [id_centrocosto], references: [id_centrocosto], onDelete: NoAction, onUpdate: NoAction)
+  cuenta cuentas @relation("ctaxasi__ctaxasi_id_cuenta_fkey", fields: [id_cuenta], references: [id_cuenta], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_asiento, cxa_linea])
+}
+
+/// Plan de cuentas · módulo Contabilidad
+model cuentas {
+  id_cuenta String @db.VarChar(15) @id
+  cue_descripcion String @db.VarChar(60)
+  cue_tipo String @db.Char(3)
+  cue_es_detalle Boolean @default(true)
+  cue_debe00 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe01 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe02 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe03 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe04 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe05 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe06 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe07 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe08 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe09 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe10 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe11 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe12 Decimal @db.Decimal(12, 2) @default(0)
+  cue_debe13 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber00 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber01 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber02 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber03 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber04 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber05 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber06 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber07 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber08 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber09 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber10 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber11 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber12 Decimal @db.Decimal(12, 2) @default(0)
+  cue_haber13 Decimal @db.Decimal(12, 2) @default(0)
+  user_id String? @db.Char(10) @default(dbgenerated("fn_usuario_actual()"))
+  estado_cue String @db.Char(3) @default("ACT")
+
+  ctaxasi_por_cuenta ctaxasi[] @relation("ctaxasi__ctaxasi_id_cuenta_fkey")
+  cue_tipo_rel tipo_cuenta @relation("cuentas__cuentas_cue_tipo_fkey", fields: [cue_tipo], references: [id_tipo_cta], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Tipos de cuenta · módulo Contabilidad
+model tipo_cuenta {
+  id_tipo_cta String @db.Char(3) @id
+  tip_descripcion String @db.VarChar(20)
+
+  cuentas_por_cue_tipo_rel cuentas[] @relation("cuentas__cuentas_cue_tipo_fkey")
+}
+
+/// Centros de costo · módulo Contabilidad
+model centros_costos {
+  id_centrocosto String @db.Char(10) @id @default(dbgenerated("fn_generar_id('CCO'::text, 'seq_centros_costos'::text)"))
+  id_departamento String @db.Char(10)
+  cco_nombre String @db.VarChar(50) @unique
+  cco_presupuestomensual Decimal @db.Decimal(12, 2) @default(0)
+  estado_cco String @db.Char(3) @default("ACT")
+
+  ctaxasi_por_centrocosto ctaxasi[] @relation("ctaxasi__ctaxasi_id_centrocosto_fkey")
+  departamento departamentos @relation("centros_costos__centros_costos_id_departamento_fkey", fields: [id_departamento], references: [id_departamento], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Bancos · módulo Contabilidad
+model bancos {
+  id_banco String @db.Char(10) @id @default(dbgenerated("fn_generar_id('BAN'::text, 'seq_bancos'::text)"))
+  ban_nombre String @db.VarChar(50) @unique
+  estado_ban String @db.Char(3) @default("ACT")
+}
+
+/// Usuarios · módulo Seguridad
+model usuarios {
+  id_usuario String @db.Char(10) @id @default(dbgenerated("fn_generar_id('USR'::text, 'seq_usuarios'::text)"))
+  id_empleado String @db.Char(10) @unique
+  auth_uid String? @db.Uuid @unique
+  usr_username String @db.VarChar(50) @unique
+  usr_passwordhash String? @db.VarChar(255)
+  usr_intentosfallidos Int @default(0)
+  usr_ultimoacceso DateTime? @db.Timestamptz(6)
+  usr_requierecambioclave Boolean @default(true)
+  usr_fechacambioclave DateTime? @db.Timestamptz(6)
+  usr_tokenrecuperacion String? @db.VarChar(255)
+  estado_usr String @db.Char(3) @default("ACT")
+
+  empleado empleados @relation("usuarios__usuarios_id_empleado_fkey", fields: [id_empleado], references: [id_empleado], onDelete: NoAction, onUpdate: NoAction)
+  usuariosxroles_por_usuario usuariosxroles[] @relation("usuariosxroles__usuariosxroles_id_usuario_fkey")
+}
+
+/// Roles · módulo Seguridad
+model roles {
+  id_rol String @db.Char(10) @id @default(dbgenerated("fn_generar_id('ROL'::text, 'seq_roles'::text)"))
+  rol_nombre String @db.VarChar(50) @unique
+  rol_descripcion String? @db.VarChar(100)
+  estado_rol String @db.Char(3) @default("ACT")
+
+  usuariosxroles_por_rol usuariosxroles[] @relation("usuariosxroles__usuariosxroles_id_rol_fkey")
+  rolesxpermisos_por_rol rolesxpermisos[] @relation("rolesxpermisos__rolesxpermisos_id_rol_fkey")
+}
+
+/// Roles por usuario · módulo Seguridad
+model usuariosxroles {
+  id_usuario String @db.Char(10)
+  id_rol String @db.Char(10)
+  estado_uxr String @db.Char(3) @default("ACT")
+
+  rol roles @relation("usuariosxroles__usuariosxroles_id_rol_fkey", fields: [id_rol], references: [id_rol], onDelete: NoAction, onUpdate: NoAction)
+  usuario usuarios @relation("usuariosxroles__usuariosxroles_id_usuario_fkey", fields: [id_usuario], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_usuario, id_rol])
+}
+
+/// Permisos · módulo Seguridad
+model permisos {
+  id_permiso String @db.Char(10) @id @default(dbgenerated("fn_generar_id('PRM'::text, 'seq_permisos'::text)"))
+  prm_modulo String @db.VarChar(50)
+  prm_accion String @db.VarChar(50)
+  prm_descripcion String? @db.VarChar(100)
+  estado_prm String @db.Char(3) @default("ACT")
+
+  rolesxpermisos_por_permiso rolesxpermisos[] @relation("rolesxpermisos__rolesxpermisos_id_permiso_fkey")
+
+  @@unique([prm_modulo, prm_accion])
+}
+
+/// Permisos por rol · módulo Seguridad
+model rolesxpermisos {
+  id_rol String @db.Char(10)
+  id_permiso String @db.Char(10)
+  estado_rxp String @db.Char(3) @default("ACT")
+
+  permiso permisos @relation("rolesxpermisos__rolesxpermisos_id_permiso_fkey", fields: [id_permiso], references: [id_permiso], onDelete: NoAction, onUpdate: NoAction)
+  rol roles @relation("rolesxpermisos__rolesxpermisos_id_rol_fkey", fields: [id_rol], references: [id_rol], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_rol, id_permiso])
+}
+
+/// Auditoría · módulo Seguridad
+model log_auditoria {
+  id_log String @db.Char(10) @id @default(dbgenerated("fn_generar_id('L'::text, 'seq_log'::text)"))
+  id_usuario String? @db.Char(10)
+  log_fechahora DateTime @db.Timestamptz(6) @default(now())
+  log_tablaafectada String @db.VarChar(50)
+  log_accion String @db.VarChar(20)
+  log_ip String? @db.VarChar(45)
+  log_valoranterior Json?
+  log_valornuevo Json?
+}
+
+/// Categorías · módulo Configuración
+model categorias {
+  id_categoria String @db.Char(10) @id @default(dbgenerated("fn_generar_id('CAT'::text, 'seq_categorias'::text)"))
+  cat_nombre String @db.VarChar(50)
+  cat_tipo String @db.Char(3)
+  cat_descripcion String? @db.VarChar(250)
+  cat_food_cost_objetivo Decimal? @db.Decimal(5, 4)
+  cat_orden Int @default(0)
+  estado_cat String @db.Char(3) @default("ACT")
+
+  productos_menu_por_categoria productos_menu[] @relation("productos_menu__productos_menu_id_categoria_fkey")
+  insumos_por_categoria insumos[] @relation("insumos__insumos_id_categoria_fkey")
+
+  @@unique([cat_nombre, cat_tipo])
+}
+
+/// Unidades de medida · módulo Configuración
+model unidades_medida {
+  id_unidad_medida String @db.Char(3) @id
+  um_descripcion String @db.VarChar(20)
+  um_tipo String @db.VarChar(10) @default("UNIDAD")
+
+  insumos_por_um_base insumos[] @relation("insumos__insumos_id_um_base_fkey")
+  conversiones_um_por_um_destino conversiones_um[] @relation("conversiones_um__conversiones_um_id_um_destino_fkey")
+  conversiones_um_por_um_origen conversiones_um[] @relation("conversiones_um__conversiones_um_id_um_origen_fkey")
+  insxoc_por_um_compra insxoc[] @relation("insxoc__insxoc_id_um_compra_fkey")
+  insxrec_por_um_compra insxrec[] @relation("insxrec__insxrec_id_um_compra_fkey")
+}
+
+/// Ciudades · módulo Configuración
+model ciudades {
+  id_ciudad String @db.Char(3) @id
+  ciu_descripcion String @db.VarChar(30)
+  ciu_provincia String? @db.VarChar(30)
+  ciu_region String? @db.VarChar(30)
+
+  clientes_por_ciudad clientes[] @relation("clientes__clientes_id_ciudad_fkey")
+  proveedores_por_ciudad proveedores[] @relation("proveedores__proveedores_id_ciudad_fkey")
+}
+
+/// Parámetros del sistema · módulo Configuración
+model parametros {
+  par_clave String @db.VarChar(40) @id
+  par_valor String @db.VarChar(60)
+  par_descripcion String? @db.VarChar(150)
+}

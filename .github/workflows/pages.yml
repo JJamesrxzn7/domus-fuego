@@ -1,0 +1,74 @@
+# Publica las dos interfaces en GitHub Pages en cada push a main:
+#   https://<usuario>.github.io/<repositorio>/       → web pública (Frontend)
+#   https://<usuario>.github.io/<repositorio>/erp/   → ERP (FrontendAdmin)
+# Activar una vez: repositorio → Settings → Pages → Source: "GitHub Actions".
+# La dirección de la API se puede cambiar sin tocar código con la variable del
+# repositorio URL_API (Settings → Secrets and variables → Actions → Variables).
+name: Publicar interfaces
+
+on:
+  push:
+    branches: [main]
+    paths: ['Frontend/**', 'FrontendAdmin/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    env:
+      SITIO: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            Frontend/package-lock.json
+            FrontendAdmin/package-lock.json
+
+      - name: Web pública
+        working-directory: Frontend
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_URL_ERP: ${{ env.SITIO }}/erp/#/ingresar
+        run: npm ci && npm run build
+
+      - name: ERP
+        working-directory: FrontendAdmin
+        env:
+          VITE_API_URL: ${{ vars.URL_API || 'https://domus-fuego-api.onrender.com/api' }}
+        run: npm ci && npm run build
+
+      - name: Unir las dos en un solo sitio
+        run: |
+          mkdir sitio
+          cp -r Frontend/dist/. sitio/
+          cp -r FrontendAdmin/dist sitio/erp
+          # GitHub Pages no reescribe rutas: su 404 carga la app y React Router
+          # muestra la página correcta (/carta, /reservas…).
+          cp sitio/index.html sitio/404.html
+          rm -f sitio/_redirects
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4
