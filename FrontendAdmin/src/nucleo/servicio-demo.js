@@ -273,7 +273,7 @@ function recalcularCompra(id) {
 }
 function recalcularFactura(id) {
   const f = buscar('facturas', { id_factura: id });
-  const sub = redondear(bd.proxfac.filter((l) => l.id_factura === id).reduce((s, l) => s + Number(l.pxf_subtotal), 0));
+  const sub = redondear(bd.proxfac.filter((l) => l.id_factura === id && l.estado_pxf !== 'ANU').reduce((s, l) => s + Number(l.pxf_subtotal), 0));
   const desc = Math.min(Number(f.fac_descuento) || 0, sub);
   const iva = redondear((sub - desc) * IVA());
   Object.assign(f, { fac_subtotal: sub, fac_descuento: desc, fac_iva: iva, fac_total: redondear(sub - desc + iva) });
@@ -585,6 +585,7 @@ DF.api = {
       return 'inactivado';
     }
     revisarPadre(r, actual);
+    if (tabla === 'proxfac' && actual.estado_pxf !== 'ABI') falla('Ese producto ya se envió a cocina o barra: para quitarlo, cancela su comanda.');
     // ¿Otro registro lo usa? (lo que en la base sería la restricción de clave foránea)
     for (const [t, m] of Object.entries(ESQ)) {
       for (const c of m.columnas) {
@@ -846,7 +847,7 @@ const PROCESOS = {
     const d = validarParametros('facturas', p, ['id_cliente', 'fac_formapago', 'fac_descripcion'], ['id_cliente', 'fac_formapago']);
     const u = bd.usuarios.find((x) => x.id_usuario === usr);
     const f = insertar('facturas', { id_cliente: d.id_cliente || param('CLIENTE_CONSUMIDOR_FINAL'), id_empleado: u.id_empleado, fac_formapago: d.fac_formapago || 'EFECTIVO', fac_descripcion: d.fac_descripcion });
-    return { id: f.id_factura, mensaje: 'Factura creada. Agrega los productos.' };
+    return { id: f.id_factura, mensaje: 'Cuenta abierta. Agrega los productos y envíalos a cocina/barra.' };
   },
   factura_agregar_producto(p) {
     exigeDoc('facturas', p.id_factura, 'estado_fac', ['ABI'], 'agregar productos');
@@ -868,7 +869,7 @@ const PROCESOS = {
     const extra = mods.reduce((s, m) => s + Number(buscar('modificadores', { id_modificador: m }).mod_precio_extra), 0);
     const linea = Math.max(0, ...bd.proxfac.filter((l) => l.id_factura === p.id_factura).map((l) => l.pxf_linea)) + 1;
     const precio = redondear(Number(pro.pro_precio_venta) + extra);
-    insertar('proxfac', { id_factura: p.id_factura, pxf_linea: linea, id_producto: pro.id_producto, pxf_cantidad: cant, pxf_precio: precio, pxf_subtotal: redondear(precio * cant), pxf_observacion: p.pxf_observacion || null });
+    insertar('proxfac', { id_factura: p.id_factura, pxf_linea: linea, id_producto: pro.id_producto, pxf_cantidad: cant, pxf_precio: precio, pxf_subtotal: redondear(precio * cant), pxf_observacion: p.pxf_observacion || null, estado_pxf: 'ABI' });
     mods.forEach((m) => insertar('proxfacxmod', { id_factura: p.id_factura, pxf_linea: linea, id_modificador: m, pfm_precio_extra: buscar('modificadores', { id_modificador: m }).mod_precio_extra }));
     recalcularFactura(p.id_factura);
     return { id: linea, mensaje: `${pro.pro_descripcion} agregado.` };
@@ -885,28 +886,41 @@ const PROCESOS = {
     recalcularFactura(f.id_factura);
     return { mensaje: 'Descuento aplicado.' };
   },
-  factura_aprobar(p) {
-    const f = exigeDoc('facturas', p.id_factura, 'estado_fac', ['ABI'], 'aprobar');
-    const lineas = bd.proxfac.filter((l) => l.id_factura === f.id_factura);
-    if (!lineas.length) falla('La factura no tiene productos.');
-    if (!(Number(f.fac_total) > 0)) falla('El total de la factura es $0: no se puede cobrar.');
-    lineas.forEach((l) => actualizar('proxfac', l, { estado_pxf: 'APR' }));
-    actualizar('facturas', f, { estado_fac: 'APR' });
+  factura_enviar(p) {
+    const f = exigeDoc('facturas', p.id_factura, 'estado_fac', ['ABI'], 'enviar a cocina/barra');
+    const nuevas = bd.proxfac.filter((l) => l.id_factura === f.id_factura && l.estado_pxf === 'ABI');
+    if (!nuevas.length) falla('No hay productos nuevos para enviar.');
+    nuevas.forEach((l) => actualizar('proxfac', l, { estado_pxf: 'APR' }));
+    let creadas = 0;
     for (const area of ['COC', 'BAR']) {
-      const items = lineas.filter((l) => { const pr = buscar('productos_menu', { id_producto: l.id_producto }); return pr.pro_requiere_preparacion && pr.pro_area_preparacion === area; });
+      const items = nuevas.filter((l) => { const pr = buscar('productos_menu', { id_producto: l.id_producto }); return pr.pro_requiere_preparacion && pr.pro_area_preparacion === area; });
       if (!items.length) continue;
-      const c = insertar('comandas', { id_factura: f.id_factura, com_area: area, com_descripcion: `${area === 'COC' ? 'Cocina' : 'Barra'} · ${f.id_factura}`, com_num_produc: items.length, estado_com: 'PEN' });
+      const ronda = bd.comandas.filter((c) => c.id_factura === f.id_factura && c.com_area === area).length + 1;
+      const desc = `${area === 'COC' ? 'Cocina' : 'Barra'} · ${f.fac_descripcion || f.id_factura}${ronda > 1 ? ' · ronda ' + ronda : ''}`.slice(0, 60);
+      const c = insertar('comandas', { id_factura: f.id_factura, com_area: area, com_descripcion: desc, com_num_produc: items.length, estado_com: 'PEN' });
       items.forEach((l) => insertar('proxcom', { id_comanda: c.id_comanda, id_factura: f.id_factura, pxf_linea: l.pxf_linea, id_producto: l.id_producto, pxc_cantidad: l.pxf_cantidad, estado_pxc: 'PEN' }));
+      creadas++;
     }
+    return { mensaje: creadas ? `Enviado: ${creadas === 2 ? 'comandas para cocina y barra' : 'comanda creada'}.` : 'Enviado (sin preparación: no requiere comanda).' };
+  },
+  factura_aprobar(p) {
+    const f = exigeDoc('facturas', p.id_factura, 'estado_fac', ['ABI'], 'cobrar');
+    const lineas = bd.proxfac.filter((l) => l.id_factura === f.id_factura && l.estado_pxf !== 'ANU');
+    if (!lineas.length) falla('La factura no tiene productos.');
+    if (lineas.some((l) => l.estado_pxf === 'ABI')) falla('Hay productos sin enviar a cocina o barra: envíalos o quítalos antes de cobrar.');
+    if (!(Number(f.fac_total) > 0)) falla('El total de la factura es $0: no se puede cobrar.');
+    const d = validarParametros('facturas', p, ['id_cliente', 'fac_formapago'], ['id_cliente', 'fac_formapago']);
+    actualizar('facturas', f, { id_cliente: d.id_cliente || f.id_cliente, fac_formapago: d.fac_formapago || f.fac_formapago, fac_fecha: ahoraISO(), estado_fac: 'APR' });
     const cuenta = f.fac_formapago === 'CREDITO' ? 'CTA_CLIENTES' : f.fac_formapago === 'EFECTIVO' ? 'CTA_CAJA' : 'CTA_BANCOS';
     asientoAutomatico('Venta ' + f.id_factura, 'VEN', f.id_factura, [[cuenta, f.fac_total, 0], ['CTA_VENTAS', 0, f.fac_subtotal - f.fac_descuento], ['CTA_IVA_VENTAS', 0, f.fac_iva]]);
-    return { mensaje: 'Factura aprobada: se enviaron las comandas a cocina y barra.' };
+    return { mensaje: 'Cuenta cobrada: factura aprobada y asiento contable creado.' };
   },
   factura_anular(p) {
     const f = exigeDoc('facturas', p.id_factura, 'estado_fac', ['ABI'], 'anular');
+    if (bd.proxfac.some((l) => l.id_factura === f.id_factura && l.estado_pxf === 'APR')) falla('Ya se enviaron productos a cocina o barra: la cuenta se cobra. Si algo no se sirvió, cancela su comanda.');
     bd.proxfac.filter((l) => l.id_factura === f.id_factura).forEach((l) => actualizar('proxfac', l, { estado_pxf: 'ANU' }));
     actualizar('facturas', f, { estado_fac: 'ANU' });
-    return { mensaje: 'Factura anulada.' };
+    return { mensaje: 'Cuenta anulada.' };
   },
   /* ---------------- COMANDAS ---------------- */
   comanda_preparar: (p) => cambiarComanda(p.id_comanda, 'PRE', ['PEN'], 'Comanda en preparación.'),
@@ -1081,6 +1095,15 @@ function cambiarComanda(id, estado, desde, mensaje) {
   bd.proxcom.filter((l) => l.id_comanda === id && ['PEN', 'PRE'].includes(l.estado_pxc))
     .forEach((l) => actualizar('proxcom', l, { estado_pxc: estado, pxc_qty_entregada: estado === 'ENT' ? l.pxc_cantidad : l.pxc_qty_entregada }));
   actualizar('comandas', c, { estado_com: estado, com_fecha_despacho: estado === 'ENT' ? ahoraISO() : c.com_fecha_despacho });
+  // Cancelada con la cuenta aún abierta: sus productos salen de la cuenta.
+  const f = buscar('facturas', { id_factura: c.id_factura });
+  if (estado === 'CAN' && f && f.estado_fac === 'ABI') {
+    const lineas = bd.proxcom.filter((l) => l.id_comanda === id).map((l) => l.pxf_linea);
+    bd.proxfac.filter((l) => l.id_factura === f.id_factura && lineas.includes(l.pxf_linea)).forEach((l) => actualizar('proxfac', l, { estado_pxf: 'ANU' }));
+    recalcularFactura(f.id_factura);
+    if (Number(f.fac_descuento) >= Number(f.fac_subtotal)) { actualizar('facturas', f, { fac_descuento: 0 }); recalcularFactura(f.id_factura); }
+    return { mensaje: mensaje + ' Sus productos salieron de la cuenta.' };
+  }
   return { mensaje };
 }
 

@@ -39,6 +39,7 @@ export function puedeBorrar(app, t, fila) {
   const m = meta(t);
   if (!m.d || !app.puedeEscribir(t)) return false;
   if (m.d === 'est') return fila[colEstado(t)] === 'ACT';
+  if (t === 'proxfac') return String(fila.estado_pxf).trim() === 'ABI'; // lo ya enviado se quita cancelando su comanda
   return true;
 }
 /** Acciones de proceso disponibles para una fila del documento (según su estado). */
@@ -66,6 +67,7 @@ export function textoEstado(t, fila) {
   if (!e) return 'Puedes editar este registro.';
   const nombre = (DF.estados[e] || [e])[0].toLowerCase();
   if (m.cond && !m.cond.val.includes(e)) return `Estado: ${nombre}. El registro ya no se puede modificar.`;
+  if (t === 'facturas' && e === 'ABI') return 'Cuenta abierta: agrega productos, envíalos a cocina/barra y cobra al final.';
   if (['ABI', 'PEN'].includes(e) && DF.tablas[t].detalle) return `Estado: ${nombre}. Completa las líneas y luego apruébalo o anúlalo.`;
   return `Estado: ${nombre}.`;
 }
@@ -92,7 +94,7 @@ export function claseNumero(n) {
 export function textoLista(col, v) {
   if (v === null || v === undefined || v === '') return '—';
   const c = String(v).trim();
-  if (/^estado_/.test(col)) return (DF.estados[c] || [c])[0];
+  if (/^estado_/.test(col)) return DF.estado(col, c)[0];
   return DF.valores[col]?.[c] ?? c;
 }
 

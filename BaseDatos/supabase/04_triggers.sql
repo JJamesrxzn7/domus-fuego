@@ -470,9 +470,6 @@ $$;
 create or replace function fn_trg_facturas_estado()
 returns trigger language plpgsql set search_path = public as $$
 declare
-    v_req        record;
-    v_area       record;
-    v_id_comanda char(10);
     v_id_asiento char(10);
     v_costo      numeric;
     v_cta_cobro  varchar(40);
@@ -485,59 +482,15 @@ begin
         if not exists (select 1 from proxfac where id_factura = new.id_factura and estado_pxf <> 'ANU') then
             raise exception 'La factura % no tiene productos.', new.id_factura;
         end if;
-
-        -- 1. Descuento FEFO agregado por insumo
-        for v_req in
-            select q.id_insumo, sum(q.cantidad) as total
-            from fn_factura_requerimientos(new.id_factura) q
-            group by q.id_insumo
-            order by q.id_insumo
-        loop
-            perform fn_consumir_fefo(v_req.id_insumo, v_req.total, 'VEN', new.id_factura);
-        end loop;
-
-        -- 2. Costo por línea = cantidad requerida x costo unitario real consumido (kárdex)
-        update proxfac l
-        set estado_pxf = 'APR',
-            pxf_costo = coalesce((
-                select round(sum(q.cantidad * u.costo_unitario), 2)
-                from fn_factura_requerimientos(new.id_factura) q
-                join (
-                    select m.id_insumo, sum(-m.mov_cantidad * m.mov_costo_unitario) / sum(-m.mov_cantidad) as costo_unitario
-                    from movimientos_inventario m
-                    where m.mov_documento = new.id_factura and m.mov_tipo = 'VEN'
-                    group by m.id_insumo
-                ) u on u.id_insumo = q.id_insumo
-                where q.pxf_linea = l.pxf_linea), 0)
-        where l.id_factura = new.id_factura and l.estado_pxf = 'ABI';
+        if exists (select 1 from proxfac where id_factura = new.id_factura and estado_pxf = 'ABI') then
+            raise exception 'Hay productos sin enviar a cocina o barra: envíalos o quítalos antes de cobrar.';
+        end if;
 
         select coalesce(sum(pxf_costo), 0) into v_costo
-        from proxfac where id_factura = new.id_factura and estado_pxf = 'APR';
+        from proxfac where id_factura = new.id_factura and estado_pxf in ('APR', 'ANU');
         new.fac_costo_total := v_costo;
 
-        -- 3. Comandas por área de preparación
-        for v_area in
-            select p.pro_area_preparacion as area, count(*) as lineas
-            from proxfac l
-            join productos_menu p on p.id_producto = l.id_producto
-            where l.id_factura = new.id_factura and l.estado_pxf = 'APR' and p.pro_requiere_preparacion
-            group by p.pro_area_preparacion
-        loop
-            insert into comandas (id_factura, com_area, com_descripcion, com_num_produc, estado_com)
-            values (new.id_factura, v_area.area,
-                    case v_area.area when 'COC' then 'Comanda de cocina ' else 'Comanda de barra ' end || new.id_factura,
-                    v_area.lineas, 'PEN')
-            returning id_comanda into v_id_comanda;
-
-            insert into proxcom (id_comanda, id_factura, pxf_linea, id_producto, pxc_cantidad, pxc_motivo, estado_pxc)
-            select v_id_comanda, l.id_factura, l.pxf_linea, l.id_producto, l.pxf_cantidad, l.pxf_observacion, 'PEN'
-            from proxfac l
-            join productos_menu p on p.id_producto = l.id_producto
-            where l.id_factura = new.id_factura and l.estado_pxf = 'APR'
-              and p.pro_requiere_preparacion and p.pro_area_preparacion = v_area.area;
-        end loop;
-
-        -- 4. Asiento contable de la venta
+        -- Asiento contable de la venta
         v_cta_cobro := case new.fac_formapago
                            when 'EFECTIVO' then 'CTA_CAJA'
                            when 'CREDITO' then 'CTA_CLIENTES'
@@ -550,6 +503,9 @@ begin
         perform fn_asiento_linea(v_id_asiento, 'CTA_INVENTARIO', 0, v_costo);
 
     elsif old.estado_fac = 'ABI' and new.estado_fac = 'ANU' then
+        if exists (select 1 from proxfac where id_factura = new.id_factura and estado_pxf = 'APR') then
+            raise exception 'Ya se enviaron productos a cocina o barra: la cuenta se cobra. Si algo no se sirvió, cancela su comanda.';
+        end if;
         update proxfac set estado_pxf = 'ANU' where id_factura = new.id_factura;
     else
         raise exception 'Transición de estado no permitida en la factura %: % -> %.', new.id_factura, old.estado_fac, new.estado_fac;
@@ -568,6 +524,8 @@ for each row execute function fn_trg_facturas_estado();
    ========================================================================= */
 create or replace function fn_trg_comandas_estado()
 returns trigger language plpgsql set search_path = public as $$
+declare
+    v_subtotal numeric;
 begin
     if old.estado_com = new.estado_com then
         return new;
@@ -583,6 +541,18 @@ begin
         new.com_fecha_despacho := now();
     elsif old.estado_com in ('PEN', 'PRE') and new.estado_com = 'CAN' then
         update proxcom set estado_pxc = 'CAN' where id_comanda = new.id_comanda;
+        if (select estado_fac from facturas where id_factura = new.id_factura for update) = 'ABI' then
+            update proxfac l set estado_pxf = 'ANU'
+            where l.id_factura = new.id_factura
+              and l.pxf_linea in (select c.pxf_linea from proxcom c where c.id_comanda = new.id_comanda);
+            select coalesce(sum(pxf_subtotal), 0) into v_subtotal
+            from proxfac where id_factura = new.id_factura and estado_pxf <> 'ANU';
+            update facturas
+            set fac_descuento   = case when fac_descuento >= v_subtotal then 0 else fac_descuento end,
+                fac_subtotal    = v_subtotal,
+                fac_costo_total = (select coalesce(sum(pxf_costo), 0) from proxfac where id_factura = new.id_factura and estado_pxf in ('APR', 'ANU'))
+            where id_factura = new.id_factura;
+        end if;
     else
         raise exception 'Transición de estado no permitida en la comanda %: % -> %.', new.id_comanda, old.estado_com, new.estado_com;
     end if;

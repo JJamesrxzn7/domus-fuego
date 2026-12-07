@@ -56,6 +56,7 @@ create index if not exists idx_facturas_estado on facturas (estado_fac);
 create index if not exists idx_proxfac_producto on proxfac (id_producto);
 create index if not exists idx_proxfacxmod_modificador on proxfacxmod (id_modificador);
 create index if not exists idx_comandas_estado_area on comandas (estado_com, com_area);
+create index if not exists ix_comandas_factura on comandas (id_factura);
 create index if not exists idx_proxcom_linea on proxcom (id_factura, pxf_linea);
 create index if not exists idx_reservas_fecha on reservas (res_fecha, res_hora);
 create index if not exists idx_reservas_estado on reservas (estado_res);

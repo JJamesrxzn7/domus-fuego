@@ -86,11 +86,12 @@ foránea (ej. `{ id_usuario: { USR0000001: "admin" } }`), para que el ERP muestr
 Los documentos con proceso no se borran: se anulan. Ejemplos de los **45 procesos** (llaman a los `sp_*` de la base):
 
 ```text
-POST   /api/facturas                          (abrir factura)
+POST   /api/facturas                          { fac_descripcion: "Mesa 4" }  (abrir la cuenta)
 POST   /api/facturas/:id_factura/productos    { id_producto, pxf_cantidad, modificadores: [...] }
-DELETE /api/facturas/:id_factura/productos/:pxf_linea
+DELETE /api/facturas/:id_factura/productos/:pxf_linea   (solo si aún no se envió)
+POST   /api/facturas/:id_factura/enviar       (lo pendiente → comandas por área + descuenta inventario)
 POST   /api/facturas/:id_factura/descuento    { valor, es_porcentaje }
-POST   /api/facturas/:id_factura/aprobar      (genera comandas, descuenta inventario, asiento)
+POST   /api/facturas/:id_factura/aprobar      { id_cliente?, fac_formapago }  (cobrar: factura APR + asiento)
 POST   /api/facturas/:id_factura/anular
 POST   /api/compras/:id_compra/aprobar        → recepción → POST /api/recepciones/:id_recibo/recibir
 POST   /api/reservas/:id_reserva/cancelar     { motivo }

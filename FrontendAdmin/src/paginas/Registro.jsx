@@ -66,6 +66,20 @@ function ContenidoRegistro({ t, id, mod }) {
     return () => { vivo = false; };
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Algunas acciones miran las líneas del documento (ej. "Enviar a cocina/barra" solo
+  // si hay algo por enviar). Se cargan aparte; sin ellas el servidor valida igual.
+  const tLineas = Object.values(DF.accionesUI).find((a) => a.tabla === t && a.lineas)?.lineas;
+  const [lineas, setLineas] = useState(null);
+  useEffect(() => {
+    if (!tLineas) return undefined;
+    let vivo = true;
+    const filtros = Object.fromEntries(enlaceHijo(t, tLineas).map(([hc]) => [hc, id]));
+    DF.api.listar(tLineas, { filtros, limite: 500 })
+      .then((x) => vivo && setLineas(x.filas))
+      .catch(() => vivo && setLineas(null));
+    return () => { vivo = false; };
+  }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const recargar = () => setVersion((v) => v + 1);
   const volver = <Boton texto={`Volver a ${info.t}`} icono="chevron-left" a={rutaLista(t)} />;
 
@@ -91,6 +105,7 @@ function ContenidoRegistro({ t, id, mod }) {
   const procesos = accionesDe(app, t, fila, (a) => !a.porLinea && !a.linea);
   const editar = puedeEditar(app, t, fila);
   const borrable = puedeBorrar(app, t, fila);
+  const motivoDe = (a) => (a.requiere || []).find(([cumple]) => !cumple(fila, a.lineas ? lineas : null))?.[1];
   const ejecutar = (n) => {
     const a = DF.accionesUI[n];
     const p = ejecutarAccion(app, n, { doc: fila, alTerminar: recargar });
@@ -118,7 +133,7 @@ function ContenidoRegistro({ t, id, mod }) {
             <p className="barra-proceso__texto"><Icono nombre="info" />{textoEstado(t, fila)}</p>
             {editar && <Boton texto="Editar" icono="pencil" alClic={() => { abrirRegistro(app, t, { fila, etiquetas, alGuardar: recargar }); }} />}
             {procesos.map(([n, a]) => {
-              const motivo = (a.requiere || []).find(([cumple]) => !cumple(fila))?.[1];
+              const motivo = motivoDe(a);
               return (
                 <Boton
                   key={n} texto={a.texto} icono={a.icono} tono={a.tono} alClic={() => ejecutar(n)}
@@ -127,7 +142,7 @@ function ContenidoRegistro({ t, id, mod }) {
               );
             })}
             {procesos.map(([n, a]) => {
-              const motivo = (a.requiere || []).find(([cumple]) => !cumple(fila))?.[1];
+              const motivo = motivoDe(a);
               return motivo ? <p key={'m-' + n} id={'motivo-' + n} className="barra-proceso__motivo"><Icono nombre="circle-alert" />{motivo}</p> : null;
             })}
             {borrable && (

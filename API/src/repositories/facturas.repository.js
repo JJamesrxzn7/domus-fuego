@@ -52,11 +52,20 @@ class FacturasRepository extends BaseRepository {
     );
   }
 
-  /** Cobra y aprueba: envía las comandas, descuenta inventario y crea el asiento. */
+  /** Envía a cocina/barra lo pendiente (sp_factura_enviar). Devuelve cuántas comandas creó. */
+  async enviar(params, datos, contexto) {
+    return this.procedimiento(
+      'select sp_factura_enviar($1::char(10), $2::char(10))',
+      [params.id_factura, contexto.usuario],
+      contexto,
+    );
+  }
+
+  /** Cobra la cuenta (sp_factura_cobrar): cliente o consumidor final, forma de pago; aprueba y crea el asiento. */
   async aprobar(params, datos, contexto) {
     return this.procedimiento(
-      'select sp_factura_aprobar($1::char(10), $2::char(10))',
-      [params.id_factura, contexto.usuario],
+      'select sp_factura_cobrar($1::char(10), $2::char(10), $3::varchar, $4::char(10))',
+      [params.id_factura, datos.id_cliente || null, datos.fac_formapago || null, contexto.usuario],
       contexto,
     );
   }

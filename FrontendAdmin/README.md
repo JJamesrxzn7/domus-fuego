@@ -109,6 +109,21 @@ cada detalle conserva su ruta). Se definen en `DF.modulos` (`tablas` y `detalles
 | Seguridad | Usuarios, roles, permisos, auditoría | Roles (usuario), matriz de permisos (rol) |
 | Configuración | Categorías, unidades de medida, ciudades, parámetros | — |
 
+### Flujo de venta (como se atiende una mesa)
+
+1. **Nueva cuenta** (Ventas → Facturas): solo la mesa o referencia, ej. "Mesa 4". Queda **Abierta**.
+2. **Agregar producto**: los platos y bebidas que piden. Cada línea queda **Por enviar**.
+3. **Enviar a cocina/barra**: manda solo lo que aún no se envió. Crea una comanda por área
+   (cocina y/o barra) y descuenta el inventario. Las líneas pasan a **Enviado**.
+4. Si piden más, se agrega y se vuelve a enviar: cada envío es una **ronda** con su propia comanda.
+5. **Cobrar** al final: cliente (vacío = consumidor final) y forma de pago. La factura pasa a
+   **Aprobada** y se crea el asiento contable.
+
+Reglas: no se cobra con productos sin enviar; solo se quitan líneas que no se enviaron; una cuenta con
+algo enviado no se anula (se cobra). Si algo no se sirvió, se **cancela su comanda**: esas líneas quedan
+anuladas y la cuenta se recalcula (el inventario ya usado no vuelve). Los botones deshabilitados
+muestran el motivo.
+
 ## Calidad
 
 - **Accesibilidad (WCAG 2.2 AA):** axe-core con 0 violaciones en ingreso, tablero, listados, fichas, auditoría,

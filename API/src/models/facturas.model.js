@@ -1,7 +1,8 @@
 /* =========================================================================
    MODELO · Facturas (tabla "facturas")
    Módulo: Ventas · permisos VENTAS
-   Ventas del punto de venta. Al aprobarlas se envían las comandas y se descuenta el inventario.
+   Cuenta de la mesa: se abre, se agregan productos, se envían a cocina/barra
+   (comandas + inventario) y al final se cobra (factura aprobada + asiento).
    Columnas, tipos y reglas tomados del esquema real de PostgreSQL.
    ========================================================================= */
 'use strict';
@@ -45,13 +46,13 @@ module.exports = new Modelo({
   acciones: {
     registrar: {
       metodo: 'post', ruta: '/', permiso: 'FACTURAR', crea: true,
-      descripcion: 'Abre una factura (sp_factura_crear). Sin cliente = consumidor final.',
+      descripcion: 'Abre la cuenta de una mesa (sp_factura_crear). El cliente y la forma de pago se eligen al cobrar.',
       parametros: {
         id_cliente: { tipo: 'char', largo: 10 },
         fac_formapago: { tipo: 'varchar', largo: 20, valores: ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA', 'CREDITO'], porDefecto: 'EFECTIVO' },
         fac_descripcion: { tipo: 'varchar', largo: 60 },
       },
-      mensaje: 'Factura creada. Agrega los productos.',
+      mensaje: 'Cuenta abierta. Agrega los productos y envíalos a cocina/barra.',
     },
     agregarProducto: {
       metodo: 'post', ruta: '/:id_factura/productos', permiso: 'FACTURAR',
@@ -66,7 +67,7 @@ module.exports = new Modelo({
     },
     quitarProducto: {
       metodo: 'delete', ruta: '/:id_factura/productos/:pxf_linea', permiso: 'FACTURAR',
-      descripcion: 'Quita una línea de la factura abierta (sp_factura_quitar_linea).',
+      descripcion: 'Quita una línea aún no enviada a cocina/barra (sp_factura_quitar_linea).',
       parametrosUrl: { pxf_linea: { tipo: 'entero_corto', requerido: true, min: 1 } },
       mensaje: 'Producto quitado de la factura.',
     },
@@ -79,10 +80,19 @@ module.exports = new Modelo({
       },
       mensaje: 'Descuento aplicado.',
     },
+    enviar: {
+      metodo: 'post', ruta: '/:id_factura/enviar', permiso: 'FACTURAR',
+      descripcion: 'Envía a cocina/barra solo lo que aún no se envió: crea una comanda por área y descuenta el inventario (sp_factura_enviar).',
+      mensaje: 'Enviado a cocina/barra: se crearon las comandas y se descontó el inventario.',
+    },
     aprobar: {
       metodo: 'post', ruta: '/:id_factura/aprobar', permiso: 'APROBAR',
-      descripcion: 'Cobra y aprueba: envía las comandas, descuenta inventario y crea el asiento.',
-      mensaje: 'Factura aprobada: se enviaron las comandas y se descontó el inventario.',
+      descripcion: 'Cobra la cuenta (sp_factura_cobrar): cliente (vacío = consumidor final) y forma de pago; aprueba la factura y crea el asiento.',
+      parametros: {
+        id_cliente: { tipo: 'char', largo: 10 },
+        fac_formapago: { tipo: 'varchar', largo: 20, valores: ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA', 'CREDITO'] },
+      },
+      mensaje: 'Cuenta cobrada: factura aprobada y asiento contable creado.',
     },
     anular: {
       metodo: 'post', ruta: '/:id_factura/anular', permiso: 'ANULAR',

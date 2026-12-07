@@ -94,7 +94,7 @@ const RUTAS_ACCION = {
   inventario_inicial: ['lotes_insumos', null],
   ajuste_agregar_lote: ['ajustes', 'lotes'], ajuste_aprobar: ['ajustes', 'aprobar'], ajuste_anular: ['ajustes', 'anular'],
   produccion_crear: ['producciones', null], produccion_aprobar: ['producciones', 'aprobar'], produccion_anular: ['producciones', 'anular'],
-  factura_crear: ['facturas', null], factura_agregar_producto: ['facturas', 'productos'], factura_descuento: ['facturas', 'descuento'],
+  factura_crear: ['facturas', null], factura_agregar_producto: ['facturas', 'productos'], factura_descuento: ['facturas', 'descuento'], factura_enviar: ['facturas', 'enviar'],
   factura_aprobar: ['facturas', 'aprobar'], factura_anular: ['facturas', 'anular'],
   comanda_preparar: ['comandas', 'preparar'], comanda_entregar: ['comandas', 'entregar'], comanda_cancelar: ['comandas', 'cancelar'],
   reserva_crear: ['reservas', null], reserva_confirmar: ['reservas', 'confirmar'], reserva_cancelar: ['reservas', 'cancelar'],

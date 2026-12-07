@@ -162,6 +162,7 @@ select $json$
  "factura_crear":             {"t":"facturas","m":"VENTAS","a":"FACTURAR"},
  "factura_agregar_producto":  {"t":"facturas","m":"VENTAS","a":"FACTURAR"},
  "factura_descuento":         {"t":"facturas","m":"VENTAS","a":"FACTURAR"},
+ "factura_enviar":            {"t":"facturas","m":"VENTAS","a":"FACTURAR"},
  "factura_aprobar":           {"t":"facturas","m":"VENTAS","a":"APROBAR"},
  "factura_anular":            {"t":"facturas","m":"VENTAS","a":"ANULAR"},
  "comanda_preparar":          {"t":"comandas","m":"COMANDAS","a":"DESPACHAR"},
@@ -1111,7 +1112,7 @@ begin
     when 'factura_crear' then
         v_id := sp_factura_crear(coalesce(p ->> 'id_empleado', (select id_empleado from usuarios where id_usuario = v_usr)),
                                  p ->> 'id_cliente', coalesce(p ->> 'fac_formapago', 'EFECTIVO'), p ->> 'fac_descripcion', 0, v_usr);
-        return jsonb_build_object('id', v_id, 'mensaje', 'Factura creada. Agrega los productos.');
+        return jsonb_build_object('id', v_id, 'mensaje', 'Cuenta abierta. Agrega los productos y envíalos a cocina/barra.');
     when 'factura_agregar_producto' then
         if coalesce((p ->> 'pxf_cantidad')::int, 0) not between 1 and 99 then
             perform fn_api_falla('La cantidad debe estar entre 1 y 99.', 'pxf_cantidad');
@@ -1126,12 +1127,15 @@ begin
         end if;
         perform sp_factura_descuento(p ->> 'id_factura', (p ->> 'valor')::numeric, coalesce((p ->> 'es_porcentaje')::boolean, false), v_usr);
         return jsonb_build_object('mensaje', 'Descuento aplicado.');
+    when 'factura_enviar' then
+        v_num := sp_factura_enviar(p ->> 'id_factura', v_usr);
+        return jsonb_build_object('mensaje', 'Enviado a cocina/barra: se crearon las comandas y se descontó el inventario.');
     when 'factura_aprobar' then
-        perform sp_factura_aprobar(p ->> 'id_factura', v_usr);
-        return jsonb_build_object('mensaje', 'Factura aprobada: se enviaron las comandas y se descontó el inventario.');
+        perform sp_factura_cobrar(p ->> 'id_factura', nullif(p ->> 'id_cliente', ''), nullif(p ->> 'fac_formapago', ''), v_usr);
+        return jsonb_build_object('mensaje', 'Cuenta cobrada: factura aprobada y asiento contable creado.');
     when 'factura_anular' then
         perform sp_factura_anular(p ->> 'id_factura', v_usr);
-        return jsonb_build_object('mensaje', 'Factura anulada.');
+        return jsonb_build_object('mensaje', 'Cuenta anulada.');
     -- COMANDAS -------------------------------------------------------------
     when 'comanda_preparar' then
         perform sp_comanda_cambiar_estado(p ->> 'id_comanda', 'PRE', v_usr);

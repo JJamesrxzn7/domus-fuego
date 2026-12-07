@@ -26,7 +26,7 @@ router.post(`${ID}/entregar`, mw.permiso(modelo.modulo, 'DESPACHAR'), mw.validar
 router.post(`${ID}/cancelar`, mw.permiso(modelo.modulo, 'DESPACHAR'), mw.validarId(modelo), mw.validarAccion(modelo, 'cancelar'), controlador.accion('cancelar'));
 
 // Métodos que esta tabla no admite → 405 con la alternativa
-router.post('/', mw.noPermitido('Comandas: no se crean directamente; se generan al aprobar la factura.', ALLOW));
+router.post('/', mw.noPermitido('Comandas: no se crean directamente; se generan con POST /api/facturas/:id_factura/enviar.', ALLOW));
 router.put(ID, mw.noPermitido('Comandas: no se modifican directamente; usa sus procesos.', ALLOW));
 router.patch(ID, mw.noPermitido('Comandas: no se modifican directamente; usa sus procesos.', ALLOW));
 router.delete(ID, mw.noPermitido('Comandas: no se eliminan para conservar el historial; usa POST /api/comandas/:id_comanda/cancelar.', ALLOW));

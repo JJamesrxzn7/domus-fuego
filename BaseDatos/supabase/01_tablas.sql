@@ -716,6 +716,7 @@ create table proxfacxmod (
 );
 
 -- Comandas (antes ENTREGAS): orden de preparación para Cocina (COC) o Barra (BAR).
+-- Una cuenta abierta puede tener varias por área: una por cada ronda enviada.
 create table comandas (
     id_comanda          char(10)    primary key default fn_generar_id('COM', 'seq_comandas'),
     id_factura          char(10)    not null references facturas (id_factura),
@@ -727,8 +728,8 @@ create table comandas (
     com_num_produc      int         not null default 0,
     user_id             char(10)    default fn_usuario_actual(),
     estado_com          char(3)     not null default 'PEN'
-        constraint chk_comandas_estado check (estado_com in ('PEN', 'PRE', 'ENT', 'CAN')),
-    constraint uq_comandas unique (id_factura, com_area)
+        constraint chk_comandas_estado check (estado_com in ('PEN', 'PRE', 'ENT', 'CAN'))
+    -- Sin unique (factura, área): cada envío a cocina/barra crea su propia comanda.
 );
 
 create table proxcom (

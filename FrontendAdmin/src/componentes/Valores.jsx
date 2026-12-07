@@ -8,10 +8,9 @@ import { textoValor } from '../logica/registros.js';
 import { textoConUnidad, usaUnidad, useUnidades } from '../nucleo/unidades.js';
 
 /** Chip de estado con color (ACT, APR, ANU…). */
-export function Estado({ codigo }) {
+export function Estado({ codigo, columna }) {
   if (codigo === null || codigo === undefined) return '—';
-  const c = String(codigo).trim();
-  const [texto, tono] = DF.estados[c] || [c, 'neutro'];
+  const [texto, tono] = DF.estado(columna, codigo);
   return <span className={'estado estado--' + tono}>{texto}</span>;
 }
 
@@ -24,7 +23,7 @@ export function Valor({ tabla, n, v, etiquetas, fila }) {
     const conUnidad = textoConUnidad(n, v, fila, unidades);
     if (conUnidad) return conUnidad;
   }
-  if (/^estado_/.test(n)) return <Estado codigo={v} />;
+  if (/^estado_/.test(n)) return <Estado codigo={v} columna={n} />;
   const col = DF.columna(tabla, n);
   if (col && col.tipo === 'bool' && !col.fk && !DF.valores[n]) {
     return (

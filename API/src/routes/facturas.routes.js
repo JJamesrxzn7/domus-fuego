@@ -28,6 +28,7 @@ router.patch(ID, editar, mw.validarId(modelo), mw.validarCuerpo(modelo, 'parcial
 router.post(`${ID}/productos`, mw.permiso(modelo.modulo, 'FACTURAR'), mw.validarId(modelo), mw.validarAccion(modelo, 'agregarProducto'), controlador.accion('agregarProducto'));
 router.delete(`${ID}/productos/:pxf_linea`, mw.permiso(modelo.modulo, 'FACTURAR'), mw.validarId(modelo), mw.validarAccion(modelo, 'quitarProducto'), controlador.accion('quitarProducto'));
 router.post(`${ID}/descuento`, mw.permiso(modelo.modulo, 'FACTURAR'), mw.validarId(modelo), mw.validarAccion(modelo, 'descuento'), controlador.accion('descuento'));
+router.post(`${ID}/enviar`, mw.permiso(modelo.modulo, 'FACTURAR'), mw.validarId(modelo), mw.validarAccion(modelo, 'enviar'), controlador.accion('enviar'));
 router.post(`${ID}/aprobar`, mw.permiso(modelo.modulo, 'APROBAR'), mw.validarId(modelo), mw.validarAccion(modelo, 'aprobar'), controlador.accion('aprobar'));
 router.post(`${ID}/anular`, mw.permiso(modelo.modulo, 'ANULAR'), mw.validarId(modelo), mw.validarAccion(modelo, 'anular'), controlador.accion('anular'));
 

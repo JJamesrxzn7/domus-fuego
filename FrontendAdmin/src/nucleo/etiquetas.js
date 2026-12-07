@@ -34,10 +34,10 @@ DF.todasDe = (m) => [...m.tablas, ...(m.detalles || [])];
      si: columna booleana del padre que debe estar activa para mostrarla,
      consulta: solo lectura (sin botón de agregar).                        */
 DF.tablas = {
-  facturas: { t: 'Facturas', s: 'factura', d: 'Ventas del punto de venta. Al aprobarlas se envían las comandas y se descuenta el inventario.', lista: ['id_factura', 'fac_fecha', 'id_cliente', 'fac_formapago', 'fac_total', 'estado_fac'], detalle: [{ t: 'proxfac', titulo: 'Productos' }, { t: 'proxfacxmod', titulo: 'Opciones elegidas', enlace: [['id_factura', 'id_factura']], consulta: true }, { t: 'comandas', titulo: 'Comandas generadas' }] },
+  facturas: { t: 'Facturas', s: 'factura', d: 'La cuenta de cada mesa: se abre al atender, se envía a cocina y barra por rondas (comandas) y se cobra al final con factura o consumidor final.', lista: ['id_factura', 'fac_descripcion', 'fac_fecha', 'id_cliente', 'fac_formapago', 'fac_total', 'estado_fac'], detalle: [{ t: 'proxfac', titulo: 'Productos' }, { t: 'proxfacxmod', titulo: 'Opciones elegidas', enlace: [['id_factura', 'id_factura']], consulta: true }, { t: 'comandas', titulo: 'Comandas enviadas' }] },
   proxfac: { t: 'Detalle de facturas', s: 'línea de factura', d: 'Productos vendidos en cada factura.', lista: ['id_factura', 'pxf_linea', 'id_producto', 'pxf_cantidad', 'pxf_precio', 'pxf_subtotal', 'estado_pxf'] },
   proxfacxmod: { t: 'Modificadores vendidos', s: 'modificador vendido', d: 'Opciones elegidas en cada línea de factura (papas, salsa, término…).', lista: ['id_factura', 'pxf_linea', 'id_modificador', 'pfm_precio_extra'] },
-  comandas: { t: 'Comandas', s: 'comanda', d: 'Órdenes de preparación para cocina y barra.', lista: ['id_comanda', 'com_fechahora', 'id_factura', 'com_area', 'com_num_produc', 'estado_com'], detalle: [{ t: 'proxcom', titulo: 'Productos a preparar' }] },
+  comandas: { t: 'Comandas', s: 'comanda', d: 'Órdenes de preparación para cocina y barra. Cada envío de una cuenta crea una comanda por área.', lista: ['id_comanda', 'com_descripcion', 'com_fechahora', 'id_factura', 'com_area', 'com_num_produc', 'estado_com'], detalle: [{ t: 'proxcom', titulo: 'Productos a preparar' }] },
   proxcom: { t: 'Detalle de comandas', s: 'línea de comanda', d: 'Productos que debe preparar cocina o barra.', lista: ['id_comanda', 'pxf_linea', 'id_producto', 'pxc_cantidad', 'pxc_qty_entregada', 'estado_pxc'] },
   reservas: { t: 'Reservas', s: 'reserva', d: 'Agenda de reservas recibidas por la web, teléfono o en el local.', lista: ['id_reserva', 'res_fecha', 'res_hora', 'res_nombre_contacto', 'res_num_personas', 'res_origen', 'estado_res'] },
   clientes: { t: 'Clientes', s: 'cliente', d: 'Datos de facturación de los clientes.', lista: ['cli_nombre', 'cli_ruc_ced', 'cli_celular', 'id_ciudad', 'estado_cli'] },
@@ -109,7 +109,7 @@ const COLUMNAS = {
   id_unidad_medida: 'Código', id_ciudad: 'Ciudad', id_um_base: 'Unidad base', id_um_compra: 'Unidad de compra',
   id_um_origen: 'Unidad de origen', id_um_destino: 'Unidad de destino', user_id: 'Registrado por', auth_uid: 'ID de Supabase Auth',
   // Ventas
-  fac_descripcion: 'Descripción', fac_fecha: 'Fecha', fac_subtotal: 'Subtotal', fac_descuento: 'Descuento', fac_iva: 'IVA',
+  fac_descripcion: 'Mesa o referencia', fac_fecha: 'Fecha', fac_subtotal: 'Subtotal', fac_descuento: 'Descuento', fac_iva: 'IVA',
   fac_formapago: 'Forma de pago', fac_total: 'Total', fac_costo_total: 'Costo de lo vendido',
   pxf_linea: 'Línea', pxf_cantidad: 'Cantidad', pxf_precio: 'Precio unitario', pxf_subtotal: 'Subtotal', pxf_observacion: 'Observación', pxf_costo: 'Costo',
   pfm_precio_extra: 'Precio extra', com_area: 'Área', com_descripcion: 'Descripción', com_fechahora: 'Fecha y hora',
@@ -212,6 +212,14 @@ DF.estados = {
   PRE: ['En preparación', 'info'], AGO: ['Agotado', 'neutro'], CAD: ['Caducado', 'peligro'], CNF: ['Confirmada', 'info'],
   ASI: ['Asistió', 'ok'], NAS: ['No asistió', 'peligro'], BLO: ['Bloqueado', 'peligro'], CER: ['Cerrada', 'neutro'], EXP: ['Expirada', 'neutro'],
 };
+/* Estados con otro significado en una columna concreta. */
+DF.estadosColumna = {
+  estado_pxf: { ABI: ['Por enviar', 'aviso'], APR: ['Enviado', 'ok'], ANU: ['Anulado', 'peligro'] },
+};
+DF.estado = (col, codigo) => {
+  const c = String(codigo ?? '').trim();
+  return DF.estadosColumna[col]?.[c] || DF.estados[c] || [c, 'neutro'];
+};
 
 /* Textos de los códigos de otras listas (CHECK de la base) */
 DF.valores = {
@@ -278,6 +286,7 @@ DF.reglasTabla = {
    el botón se muestra desactivado con el motivo a la vista (la base de datos
    también lo rechaza; esto evita presionar algo que va a fallar). */
 const mayorQueCero = (v) => Number(v) > 0;
+const porEnviar = (l) => String(l.estado_pxf).trim() === 'ABI';
 
 DF.accionesUI = {
   compra_crear: { tabla: 'compras', texto: 'Nueva orden de compra', icono: 'plus', crea: true, campos: [{ n: 'id_proveedor', de: 'compras' }, { n: 'oc_fechaentrega', de: 'compras', tipo: 'date', futuro: true }] },
@@ -294,11 +303,12 @@ DF.accionesUI = {
   produccion_crear: { tabla: 'producciones', texto: 'Nueva producción', icono: 'plus', crea: true, campos: [{ n: 'id_insumo', de: 'producciones', filtro: { ins_es_subreceta: true }, etiqueta: 'Sub-receta' }, { n: 'prd_cantidad', de: 'producciones' }, { n: 'id_empleado', de: 'producciones', etiqueta: 'Preparada por' }, { n: 'prd_fecha_caducidad', de: 'producciones', futuro: true }, { n: 'prd_observacion', de: 'producciones' }] },
   produccion_aprobar: { tabla: 'producciones', texto: 'Aprobar', icono: 'check', tono: 'exito', en: ['ABI'], confirmar: 'Se descontarán los ingredientes y se creará el lote de la sub-receta.' },
   produccion_anular: { tabla: 'producciones', texto: 'Anular', icono: 'ban', tono: 'peligro', en: ['ABI'], confirmar: 'La producción quedará anulada.' },
-  factura_crear: { tabla: 'facturas', texto: 'Nueva factura', icono: 'plus', crea: true, campos: [{ n: 'id_cliente', de: 'facturas', opcional: true, ayuda: 'Vacío = Consumidor final.' }, { n: 'fac_formapago', de: 'facturas' }, { n: 'fac_descripcion', de: 'facturas' }] },
+  factura_crear: { tabla: 'facturas', texto: 'Nueva cuenta', icono: 'plus', crea: true, campos: [{ n: 'fac_descripcion', de: 'facturas', obligatorio: true, ayuda: 'Ej.: Mesa 4. El cliente y la forma de pago se eligen al cobrar.' }] },
   factura_agregar_producto: { tabla: 'facturas', texto: 'Agregar producto', icono: 'plus', en: ['ABI'], linea: 'proxfac', especial: 'producto' },
+  factura_enviar: { tabla: 'facturas', texto: 'Enviar a cocina/barra', icono: 'chef-hat', tono: 'primario', en: ['ABI'], lineas: 'proxfac', requiere: [[(f, l) => !l || l.some(porEnviar), 'No hay productos nuevos para enviar.']], confirmar: 'Se crearán las comandas de lo que aún no se envió y se descontará el inventario.' },
   factura_descuento: { tabla: 'facturas', texto: 'Descuento', icono: 'percent', en: ['ABI'], requiere: [[(f) => mayorQueCero(f.fac_subtotal), 'Agrega productos antes de aplicar un descuento.']], campos: [{ n: 'es_porcentaje', tipo: 'opciones', etiqueta: 'Tipo', opciones: { true: 'Porcentaje', false: 'Valor en dólares' }, valor: 'true' }, { n: 'valor', tipo: 'numeric', etiqueta: 'Descuento', min: 0, escala: 2, obligatorio: true }] },
-  factura_aprobar: { tabla: 'facturas', texto: 'Cobrar y aprobar', icono: 'check', tono: 'exito', en: ['ABI'], requiere: [[(f) => mayorQueCero(f.fac_subtotal), 'Para cobrar, agrega al menos un producto.'], [(f) => mayorQueCero(f.fac_total), 'El total es $0: reduce el descuento para poder cobrar.']], confirmar: 'Se enviarán las comandas a cocina y barra y se descontará el inventario.' },
-  factura_anular: { tabla: 'facturas', texto: 'Anular', icono: 'ban', tono: 'peligro', en: ['ABI'], confirmar: 'La factura quedará anulada.' },
+  factura_aprobar: { tabla: 'facturas', texto: 'Cobrar', icono: 'check', tono: 'exito', en: ['ABI'], lineas: 'proxfac', requiere: [[(f) => mayorQueCero(f.fac_subtotal), 'Para cobrar, agrega al menos un producto.'], [(f, l) => !l || !l.some(porEnviar), 'Hay productos sin enviar a cocina/barra: envíalos o quítalos antes de cobrar.'], [(f) => mayorQueCero(f.fac_total), 'El total es $0: reduce el descuento para poder cobrar.']], campos: [{ n: 'id_cliente', de: 'facturas', opcional: true, ayuda: 'Vacío = Consumidor final.' }, { n: 'fac_formapago', de: 'facturas' }], confirmar: 'Se emitirá la factura (aprobada) y se registrará el asiento contable.' },
+  factura_anular: { tabla: 'facturas', texto: 'Anular', icono: 'ban', tono: 'peligro', en: ['ABI'], lineas: 'proxfac', requiere: [[(f, l) => !l || !l.some((x) => String(x.estado_pxf).trim() === 'APR'), 'Ya se envió algo a cocina/barra: la cuenta se cobra. Si algo no se sirvió, cancela su comanda.']], confirmar: 'La cuenta quedará anulada.' },
   comanda_preparar: { tabla: 'comandas', texto: 'En preparación', icono: 'chef-hat', en: ['PEN'] },
   comanda_entregar: { tabla: 'comandas', texto: 'Entregar', icono: 'check', tono: 'exito', en: ['PEN', 'PRE'] },
   comanda_cancelar: { tabla: 'comandas', texto: 'Cancelar', icono: 'ban', tono: 'peligro', en: ['PEN', 'PRE'], confirmar: 'La comanda quedará cancelada.' },

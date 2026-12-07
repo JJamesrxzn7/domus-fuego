@@ -15,7 +15,7 @@
 import DF from '../nucleo/index.js';
 import { aLocal, FILTROS_FK } from '../logica/registros.js';
 
-const textoOpcion = (n, v) => (/^estado_/.test(n) ? (DF.estados[v] || [v])[0] : (DF.valores[n]?.[v] ?? v));
+const textoOpcion = (n, v) => (/^estado_/.test(n) ? DF.estado(n, v)[0] : (DF.valores[n]?.[v] ?? v));
 
 export function prepararCampo(def) {
   const col = def.col;
