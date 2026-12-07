@@ -123,6 +123,7 @@ export async function ejecutarAccion(app, nombre, ctx = {}) {
       const obligatorio = f.opcional ? false : f.obligatorio ?? Boolean(col && f.de && col.obligatorio && DF.tipoControl(col) !== 'bool' && (!col.por_defecto || valor !== null));
       return {
         n: f.n, col, tabla: f.de, etiqueta: f.etiqueta, ayuda: f.ayuda, opciones: f.opciones, control, futuro: f.futuro, filtro: f.filtro,
+        soloDe: typeof f.soloDe === 'function' ? f.soloDe(ctx.doc || {}) : f.soloDe,
         obligatorio: f.n === 'ixr_qty_recibida' ? true : obligatorio, valor, min: f.min,
         soloLectura: f.fijo, textoValor: f.fijo ? (ctx.etiquetasLinea?.[f.n]?.[String(valor).trim()] || String(valor ?? '')) : null,
         comoSelect: f.tipo === 'opciones' && Object.keys(f.opciones || {}).length > 4, generar: f.tipo === 'clave',

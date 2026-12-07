@@ -267,6 +267,7 @@ model insumos {
   conversiones_um_por_insumo conversiones_um[] @relation("conversiones_um__conversiones_um_id_insumo_fkey")
   insxoc_por_insumo insxoc[] @relation("insxoc__insxoc_id_insumo_fkey")
   insxrec_por_insumo insxrec[] @relation("insxrec__insxrec_id_insumo_fkey")
+  insxprv_por_insumo insxprv[] @relation("insxprv__insxprv_id_insumo_fkey")
 }
 
 /// Lotes · módulo Inventario
@@ -456,6 +457,17 @@ model insxrec {
   @@id([id_recibo, id_insumo])
 }
 
+/// Insumos por proveedor · módulo Compras
+model insxprv {
+  id_proveedor String @db.Char(10)
+  id_insumo String @db.Char(10)
+
+  insumo insumos @relation("insxprv__insxprv_id_insumo_fkey", fields: [id_insumo], references: [id_insumo], onDelete: NoAction, onUpdate: NoAction)
+  proveedor proveedores @relation("insxprv__insxprv_id_proveedor_fkey", fields: [id_proveedor], references: [id_proveedor], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([id_proveedor, id_insumo])
+}
+
 /// Proveedores · módulo Compras
 model proveedores {
   id_proveedor String @db.Char(10) @id @default(dbgenerated("fn_generar_id('PRV'::text, 'seq_proveedores'::text)"))
@@ -470,6 +482,7 @@ model proveedores {
 
   compras_por_proveedor compras[] @relation("compras__compras_id_proveedor_fkey")
   ciudad ciudades @relation("proveedores__proveedores_id_ciudad_fkey", fields: [id_ciudad], references: [id_ciudad], onDelete: NoAction, onUpdate: NoAction)
+  insxprv_por_proveedor insxprv[] @relation("insxprv__insxprv_id_proveedor_fkey")
 }
 
 /// Empleados · módulo Talento humano

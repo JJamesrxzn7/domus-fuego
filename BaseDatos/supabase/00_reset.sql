@@ -17,7 +17,7 @@ begin
             'proxcom', 'comandas', 'proxfacxmod', 'proxfac', 'facturas', 'reservas', 'clientes',
             'modificadoresxinsumos', 'productosxgrupos', 'modificadores', 'grupos_modificadores', 'recetas', 'productos_menu',
             'movimientos_inventario', 'insxaju', 'ajustes', 'lotes_insumos', 'producciones', 'recetas_subreceta',
-            'insxrec', 'recepciones', 'insxoc', 'compras', 'proveedores', 'conversiones_um', 'insumos',
+            'insxrec', 'recepciones', 'insxoc', 'compras', 'insxprv', 'proveedores', 'conversiones_um', 'insumos',
             'ctaxasi', 'asientos', 'cuentas', 'tipo_cuenta', 'centros_costos', 'bancos',
             'log_auditoria', 'rolesxpermisos', 'permisos', 'usuariosxroles', 'roles', 'usuarios',
             'desxempxpag', 'descuentos', 'bonxempxpag', 'bonificaciones', 'pagxemp', 'pagos',

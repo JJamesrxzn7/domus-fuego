@@ -84,8 +84,30 @@ export function prepararCampo(def) {
   return {
     def, n: def.n, col, control, vista, etiqueta, obligatorio, ayuda, opciones, formato, atributos,
     filtro: def.filtro || FILTROS_FK[`${def.tabla}.${def.n}`] || null,
+    soloDe: def.soloDe || null, // { t, col, filtros }: solo las opciones que aparecen en esa tabla
     contador: vista === 'entrada' && (control === 'texto' || control === 'textolargo') && atributos.maxLength > 0,
+    numero: vista === 'entrada' && (control === 'entero' || control === 'decimal') ? {
+      decimales: control === 'decimal' ? (col?.escala ?? 2) : 0,
+      enteros: control === 'decimal' && col?.precision ? col.precision - (col.escala || 0) : 10,
+      negativos: !(def.min >= 0) && (reglas.min === null || reglas.min === undefined || reglas.min < 0),
+    } : null,
   };
+}
+
+/** Lo que se escribe en un campo numérico: solo dígitos, un punto decimal
+    (la coma se cambia por punto), los decimales y enteros que admite la
+    columna y el signo menos solo si se permiten negativos. Lo demás no entra. */
+export function filtrarNumero(p, texto) {
+  const r = p.numero;
+  let t = String(texto ?? '').replace(/\s/g, '').replace(/,/g, '.');
+  const negativo = r.negativos && t.startsWith('-');
+  t = t.replace(/[^0-9.]/g, '');
+  let [ent, ...resto] = t.split('.');
+  let dec = resto.join('');
+  ent = ent.slice(0, r.enteros);
+  if (r.decimales === 0) return (negativo ? '-' : '') + ent;
+  dec = dec.slice(0, r.decimales);
+  return (negativo ? '-' : '') + ent + (t.includes('.') ? '.' + dec : '');
 }
 
 /** Valor de la base → valor que muestra el control. */

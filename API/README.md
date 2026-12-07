@@ -1,29 +1,29 @@
 # Domus Fuego · API REST (N-capas + ORM)
 
 API del ERP del restaurante. **Node.js + Express 5 + Prisma 7 (ORM) + PostgreSQL (Supabase)**.
-Cubre las **53 tablas** de la base: 53 modelos, 53 repositorios, 53 controladores y 53 routers.
+Cubre las **54 tablas** de la base: 54 modelos, 54 repositorios, 54 controladores y 54 routers.
 
 ## Arquitectura
 
 ```text
 API/
-├── prisma/schema.prisma      # ORM: 53 modelos Prisma con sus relaciones (llaves foráneas reales)
+├── prisma/schema.prisma      # ORM: 54 modelos Prisma con sus relaciones (llaves foráneas reales)
 ├── src/
 │   ├── config/index.js       # .env → configuración única (puerto, BD, JWT, CORS, HTTPS, paginación)
 │   ├── models/               # Datos
 │   │   ├── database.js       #   SINGLETON: una sola instancia de PrismaClient = un solo pool de conexiones
 │   │   ├── Modelo.js         #   clase base de las interfaces de datos
-│   │   └── <tabla>.model.js  #   ×53: columnas, tipos, CHECK, permisos, procesos
+│   │   └── <tabla>.model.js  #   ×54: columnas, tipos, CHECK, permisos, procesos
 │   ├── repositories/         # REPOSITORY: única capa que toca la BD
 │   │   ├── BaseRepository.js #   CRUD con el ORM + procedimientos sp_* con parámetros
 │   │   ├── auth.repository.js
-│   │   └── <tabla>.repository.js  ×53 (Singleton cada uno)
+│   │   └── <tabla>.repository.js  ×54 (Singleton cada uno)
 │   ├── controllers/          # MVC (la "C"): JSON estándar y códigos HTTP, sin SQL
 │   │   ├── BaseController.js
 │   │   ├── auth.controller.js
-│   │   └── <tabla>.controller.js  ×53
+│   │   └── <tabla>.controller.js  ×54
 │   ├── middlewares/          # CHAIN OF RESPONSIBILITY (ver middlewares/index.js)
-│   ├── routes/               # index.js + auth.routes.js + <tabla>.routes.js ×53
+│   ├── routes/               # index.js + auth.routes.js + <tabla>.routes.js ×54
 │   ├── utils/                # ErrorApi, tokens JWT
 │   └── app.js                # Express: monta la cadena y las rutas
 ├── server.js                 # Punto de entrada (HTTP en Render, HTTPS opcional en local)
@@ -61,13 +61,13 @@ Códigos: 200, 201 (con cabecera `Location`), 400, 401, 403, 404, 405 (con `Allo
 
 ## Endpoints
 
-- `GET /api` → catálogo de los 53 recursos con sus métodos y procesos.
+- `GET /api` → catálogo de los 54 recursos con sus métodos y procesos.
 - `GET /api/salud` → estado de la API y de la base (para Render).
 - `POST /api/auth/login` `{ usuario, clave }` → `{ token, usuario, permisos }`
 - `POST /api/auth/registro` `{ cedula, usuario, clave }` → crea la cuenta de un empleado activo (sin roles) o activa la que aún no tiene clave. Pública, con el mismo límite de intentos que el login.
 - `GET /api/auth/perfil` · `POST /api/auth/cambiar-clave` · `POST /api/auth/logout`
 
-En cada una de las 53 tablas (`/api/<tabla>`; los nombres con `_` van con `-`, ej. `/api/productos-menu`):
+En cada una de las 54 tablas (`/api/<tabla>`; los nombres con `_` van con `-`, ej. `/api/productos-menu`):
 
 | Método | Ruta | Qué hace |
 |---|---|---|

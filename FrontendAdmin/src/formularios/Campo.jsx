@@ -9,7 +9,8 @@
 import { useEffect, useId, useState } from 'react';
 import Boton from '../componentes/Boton.jsx';
 import { useAvisos } from '../contexto/Avisos.jsx';
-import { generarClave, opcionesFk } from '../logica/registros.js';
+import { generarClave, opcionesFk, todas } from '../logica/registros.js';
+import { filtrarNumero } from './campos.js';
 
 function Marca({ obligatorio }) {
   return obligatorio
@@ -17,23 +18,34 @@ function Marca({ obligatorio }) {
     : <span className="opcional">(opcional)</span>;
 }
 
-/** Opciones de una clave foránea (se cargan una vez y se guardan en caché). */
+/** Opciones de una clave foránea (se cargan una vez y se guardan en caché).
+    Con p.soloDe = { t, col, filtros } se dejan solo las que aparecen en esa
+    tabla (ej. los insumos que ofrece el proveedor de la orden). */
 function useOpcionesFk(p, alError) {
   const [estado, setEstado] = useState({ lista: null, error: false });
   const tabla = p.vista === 'select' && !p.opciones ? p.col.fk.t : null;
   const filtro = JSON.stringify(p.filtro);
+  const soloDe = JSON.stringify(p.soloDe || null);
   useEffect(() => {
     if (!tabla) return undefined;
     let vivo = true;
-    opcionesFk(tabla, JSON.parse(filtro))
-      .then((lista) => vivo && setEstado({ lista, error: false }))
+    const s = JSON.parse(soloDe);
+    Promise.all([opcionesFk(tabla, JSON.parse(filtro)), s ? todas(s.t, s.filtros) : null])
+      .then(([lista, permitidas]) => {
+        if (!vivo) return;
+        if (permitidas) {
+          const ids = new Set(permitidas.filas.map((f) => String(f[s.col]).trim()));
+          lista = lista.filter((o) => ids.has(String(o.v).trim()));
+        }
+        setEstado({ lista, error: false });
+      })
       .catch((e) => {
         if (!vivo) return;
         setEstado({ lista: [], error: true });
         alError?.(e);
       });
     return () => { vivo = false; };
-  }, [tabla, filtro]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tabla, filtro, soloDe]); // eslint-disable-line react-hooks/exhaustive-deps
   return estado;
 }
 
@@ -129,6 +141,7 @@ export default function Campo({ p, valor, error, alCambiar, alSalir, alError, co
     let vacio = p.obligatorio ? 'Elige una opción…' : '— Ninguno —';
     if (cargando) vacio = 'Cargando opciones…';
     else if (fk.error) vacio = 'No se pudieron cargar las opciones';
+    else if (p.soloDe && !lista.length) vacio = 'Este proveedor aún no tiene insumos registrados';
     else if (p.obligatorio && !lista.length) vacio = 'No hay opciones disponibles';
     // Si el valor actual no está entre las opciones (p. ej. un registro inactivo), se agrega.
     const faltante = valor && lista && !lista.some((o) => String(o.v) === valor);
@@ -205,7 +218,7 @@ export default function Campo({ p, valor, error, alCambiar, alSalir, alError, co
     value: valor,
     'aria-describedby': describe,
     'aria-invalid': invalido,
-    onChange: (e) => alCambiar(e.target.value, false),
+    onChange: (e) => alCambiar(p.numero ? filtrarNumero(p, e.target.value) : e.target.value, false),
     onBlur: () => alSalir(),
     ...p.atributos,
   };

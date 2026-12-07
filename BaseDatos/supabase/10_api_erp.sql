@@ -110,6 +110,7 @@ select $json$
  "recetas_subreceta": {"m":"MENU","e":"EDITAR","c":true,"u":true,"d":"fis","o":"id_subreceta"},
 
  "proveedores":     {"m":"COMPRAS","e":"CREAR","c":true,"u":true,"d":"est","et":["prv_nombre"],"o":"prv_nombre"},
+ "insxprv":         {"m":"COMPRAS","e":"CREAR","c":true,"u":false,"d":"fis","o":"id_proveedor"},
  "compras":         {"m":"COMPRAS","e":"CREAR","c":true,"u":true,"d":null,"ro":["oc_fecha","oc_subtotal","oc_iva","oc_total","estado_oc"],"cond":{"col":"estado_oc","val":["ABI"]},"et":["id_compra"],"o":"oc_fecha desc","f":"oc_fecha"},
  "insxoc":          {"m":"COMPRAS","e":"CREAR","c":false,"u":false,"d":"fis","ro":["ixo_subtotal","estado_ixo"],"padre":{"t":"compras","fk":{"id_compra":"id_compra"},"col":"estado_oc","val":["ABI"]},"o":"id_compra desc"},
  "recepciones":     {"m":"RECEPCIONES","e":"RECIBIR","c":false,"u":true,"d":null,"ro":["id_compra","rec_fechahora","rec_num_produc","estado_rec"],"cond":{"col":"estado_rec","val":["PEN"]},"et":["id_recibo"],"o":"rec_fechahora desc","f":"rec_fechahora"},

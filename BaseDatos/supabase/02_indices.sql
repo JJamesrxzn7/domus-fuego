@@ -21,6 +21,7 @@ create index if not exists idx_insumos_categoria on insumos (id_categoria);
 create index if not exists idx_insumos_um on insumos (id_um_base);
 create index if not exists idx_insumos_estado on insumos (estado_ins);
 create index if not exists idx_conversiones_insumo on conversiones_um (id_insumo);
+create index if not exists idx_insxprv_insumo on insxprv (id_insumo);
 -- Índice clave para FEFO: lotes activos de un insumo ordenados por caducidad
 create index if not exists idx_lotes_fefo on lotes_insumos (id_insumo, lot_fecha_caducidad, lot_fecha_ingreso)
     where estado_lot = 'ACT';

@@ -491,6 +491,28 @@ select i.id_insumo, 'PAQ', 'UNI', v.factor from (values
     ('Queso holandés en láminas', 20), ('Pan de hamburguesa', 12)) as v(nombre, factor)
 join insumos i on i.ins_descripcion = v.nombre;
 
+-- Insumos que ofrece cada proveedor
+insert into insxprv (id_proveedor, id_insumo)
+select p.id_proveedor, i.id_insumo
+from (values
+    ('Importadora de Carnes del Plata', array['Carne de res para asar', 'Carne molida de res', 'Colita de cuadril uruguaya', 'Picaña uruguaya',
+        'Rib eye uruguayo', 'Chuleta de lomo de cerdo', 'Chuleta de pierna de cerdo']),
+    ('Avícola y Embutidos La Sierra', array['Alitas de pollo', 'Filete de pollo', 'Chorizo parrillero', 'Morcilla', 'Salchicha',
+        'Tocino (bacon)', 'Huevo']),
+    ('Mercado Mayorista Verde Fresco', array['Aguacate', 'Apio', 'Cebolla', 'Champiñón', 'Cilantro', 'Frutilla', 'Hierbabuena', 'Lechuga',
+        'Limón', 'Mora', 'Papa', 'Tomate', 'Zanahoria', 'Pulpa de guanábana', 'Pulpa de maracuyá']),
+    ('Distribuidora de Licores Andes', array['Amaretto', 'Gin', 'Licor de coco', 'Ron blanco', 'Tequila blanco', 'Triple sec', 'Vino tinto',
+        'Vodka', 'Whisky', 'Granadina']),
+    ('Distribuidora de Bebidas Norte', array['Agua mineral 500 ml', 'Agua natural 500 ml', 'Agua tónica', 'Club 1L', 'Coca-Cola',
+        'Gaseosa personal', 'Ginger ale', 'Pilsener 1L', 'Refresco de toronja', 'Soda', 'Té helado', 'Jugo de naranja', 'Jugo de piña']),
+    ('Abastos Gourmet Quito', array['Aceite vegetal', 'Azúcar', 'Crema de leche', 'Leche de coco', 'Mayonesa', 'Pan de hamburguesa',
+        'Queso cheddar líquido', 'Queso holandés en láminas', 'Sal', 'Salsa BBQ', 'Salsa Honey Mustard', 'Salsa Jack Daniel''s',
+        'Salsa ranch', 'Totopos'])
+) as v (proveedor, insumos)
+join proveedores p on p.prv_nombre = v.proveedor
+join insumos i on i.ins_descripcion = any (v.insumos)
+on conflict do nothing;
+
 /* -------------------------------------------------------------------------
    SUB-RECETAS (ingredientes por tanda de 1000 g / 1000 ml) - EJEMPLO
    ------------------------------------------------------------------------- */

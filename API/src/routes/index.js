@@ -44,6 +44,7 @@ const RECURSOS = [
   ['recepciones', require('./recepciones.routes')],
   ['insxrec', require('./insxrec.routes')],
   ['proveedores', require('./proveedores.routes')],
+  ['insxprv', require('./insxprv.routes')],
   // Talento humano
   ['empleados', require('./empleados.routes')],
   ['departamentos', require('./departamentos.routes')],

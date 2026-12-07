@@ -820,7 +820,7 @@ begin
         'departamentos', 'cargos', 'empleados', 'cargosxempleado', 'cargas',
         'pagos', 'pagxemp', 'bonificaciones', 'bonxempxpag', 'descuentos', 'desxempxpag',
         'usuarios', 'roles', 'usuariosxroles', 'permisos', 'rolesxpermisos',
-        'insumos', 'conversiones_um', 'proveedores', 'compras', 'insxoc', 'recepciones', 'insxrec',
+        'insumos', 'conversiones_um', 'proveedores', 'insxprv', 'compras', 'insxoc', 'recepciones', 'insxrec',
         'recetas_subreceta', 'producciones', 'lotes_insumos', 'ajustes', 'insxaju',
         'productos_menu', 'recetas', 'grupos_modificadores', 'modificadores', 'productosxgrupos', 'modificadoresxinsumos',
         'clientes', 'facturas', 'proxfac', 'proxfacxmod', 'comandas', 'proxcom', 'reservas',

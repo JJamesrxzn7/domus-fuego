@@ -18,7 +18,7 @@ const CONFIG = Object.freeze({
     url: import.meta.env.VITE_API_URL || (local ? 'http://localhost:3000/api' : 'https://domus-fuego-api.onrender.com/api'),
   }),
   demo: Object.freeze({
-    version: 1,
+    version: 2, // súbela al cambiar datos-demo.json: el navegador vuelve a cargarlos
     clave: 'Demo2026fuego',
     usuarios: Object.freeze([
       { usuario: 'admin', rol: 'Administrador', detalle: 'Acceso total' },

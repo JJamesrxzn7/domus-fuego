@@ -1,6 +1,6 @@
 # Domus Fuego · ERP (React)
 
-Interfaz de administración del restaurante. Cubre las **53 tablas** de la base, organizadas en 8 módulos.
+Interfaz de administración del restaurante. Cubre las **54 tablas** de la base, organizadas en 8 módulos.
 Desde la versión 2.0 está hecho con **React 19 + React Router 8**, y se compila con **Vite 8**.
 La versión anterior (HTML, CSS y JavaScript sin framework) está guardada en `../_version-html/FrontendAdmin`.
 La documentación completa de la migración está en `../docs/Migracion-React-Domus-Fuego.pdf`.
@@ -94,8 +94,8 @@ public/               iconos.svg (sprite), fuentes, imágenes, login.html
 
 ## Módulos
 
-El menú muestra las cabeceras y los catálogos (34 pantallas). Las 19 tablas de detalle no salen en el
-menú: se manejan dentro de su cabecera, con su propia sección (la API sigue sirviendo las 53 tablas y
+El menú muestra las cabeceras y los catálogos (34 pantallas). Las 20 tablas de detalle no salen en el
+menú: se manejan dentro de su cabecera, con su propia sección (la API sigue sirviendo las 54 tablas y
 cada detalle conserva su ruta). Se definen en `DF.modulos` (`tablas` y `detalles`) de `src/nucleo/etiquetas.js`.
 
 | Módulo | En el menú | Dentro de su cabecera |
@@ -103,7 +103,7 @@ cada detalle conserva su ruta). Se definen en `DF.modulos` (`tablas` y `detalles
 | Ventas | Facturas, comandas, reservas, clientes | Productos y opciones elegidas (factura), productos a preparar (comanda) |
 | Menú y recetas | Platos y bebidas, grupos de opciones, opciones | Receta y grupos de opciones (plato), insumos que consume (opción) |
 | Inventario | Insumos, lotes, kárdex, ajustes, producción interna | Ingredientes de una tanda (solo sub-recetas), "Se usa en estos platos" y conversiones (insumo), lotes ajustados (ajuste) |
-| Compras | Órdenes de compra, recepciones, proveedores | Insumos pedidos (orden), insumos a recibir (recepción) |
+| Compras | Órdenes de compra, recepciones, proveedores | Insumos pedidos (orden), insumos a recibir (recepción), insumos que ofrece (proveedor) |
 | Talento humano | Empleados, departamentos, cargos, roles de pago, bonificaciones, descuentos | Cargos y cargas familiares (empleado); nómina, bonificaciones y descuentos (rol de pago) |
 | Contabilidad | Asientos, plan de cuentas, tipos de cuenta, centros de costo, bancos | Líneas del asiento |
 | Seguridad | Usuarios, roles, permisos, auditoría | Roles (usuario), matriz de permisos (rol) |
@@ -123,6 +123,17 @@ Reglas: no se cobra con productos sin enviar; solo se quitan líneas que no se e
 algo enviado no se anula (se cobra). Si algo no se sirvió, se **cancela su comanda**: esas líneas quedan
 anuladas y la cuenta se recalcula (el inventario ya usado no vuelve). Los botones deshabilitados
 muestran el motivo.
+
+### Compras por proveedor
+
+Cada proveedor tiene su lista de **insumos que ofrece** (en su ficha). En la orden de compra,
+"Agregar insumo" solo muestra los insumos de ese proveedor, y la base rechaza cualquier otro.
+
+### Campos numéricos
+
+Solo aceptan lo que la base admite: no entran letras, la coma se convierte en punto, no se pueden
+escribir más decimales ni más cifras enteras de las que permite la columna, y el signo menos solo
+entra donde se admiten negativos.
 
 ## Calidad
 

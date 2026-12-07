@@ -422,6 +422,13 @@ create table compras (
     constraint chk_compras_totales check (oc_subtotal >= 0 and oc_iva >= 0 and oc_total >= 0)
 );
 
+-- Insumos que ofrece cada proveedor: la orden de compra solo acepta estos.
+create table insxprv (
+    id_proveedor  char(10) not null references proveedores (id_proveedor),
+    id_insumo     char(10) not null references insumos (id_insumo),
+    constraint pk_insxprv primary key (id_proveedor, id_insumo)
+);
+
 -- Detalle de la OC: insumos pedidos en su unidad de compra (KG, BOT, CAJ...).
 create table insxoc (
     id_compra     char(10)      not null references compras (id_compra),
@@ -886,6 +893,7 @@ create index if not exists idx_insumos_categoria on insumos (id_categoria);
 create index if not exists idx_insumos_um on insumos (id_um_base);
 create index if not exists idx_insumos_estado on insumos (estado_ins);
 create index if not exists idx_conversiones_insumo on conversiones_um (id_insumo);
+create index if not exists idx_insxprv_insumo on insxprv (id_insumo);
 -- Índice clave para FEFO: lotes activos de un insumo ordenados por caducidad
 create index if not exists idx_lotes_fefo on lotes_insumos (id_insumo, lot_fecha_caducidad, lot_fecha_ingreso)
     where estado_lot = 'ACT';
@@ -2224,7 +2232,7 @@ begin
         'departamentos', 'cargos', 'empleados', 'cargosxempleado', 'cargas',
         'pagos', 'pagxemp', 'bonificaciones', 'bonxempxpag', 'descuentos', 'desxempxpag',
         'usuarios', 'roles', 'usuariosxroles', 'permisos', 'rolesxpermisos',
-        'insumos', 'conversiones_um', 'proveedores', 'compras', 'insxoc', 'recepciones', 'insxrec',
+        'insumos', 'conversiones_um', 'proveedores', 'insxprv', 'compras', 'insxoc', 'recepciones', 'insxrec',
         'recetas_subreceta', 'producciones', 'lotes_insumos', 'ajustes', 'insxaju',
         'productos_menu', 'recetas', 'grupos_modificadores', 'modificadores', 'productosxgrupos', 'modificadoresxinsumos',
         'clientes', 'facturas', 'proxfac', 'proxfacxmod', 'comandas', 'proxcom', 'reservas',
@@ -2676,11 +2684,12 @@ create or replace function sp_compra_agregar_insumo(
 returns void
 language plpgsql volatile set search_path = public as $$
 declare
-    v_estado char(3);
-    v_um     char(3);
+    v_estado    char(3);
+    v_proveedor char(10);
+    v_um        char(3);
 begin
     perform fn_set_usuario(p_id_usuario);
-    select estado_oc into v_estado from compras where id_compra = p_id_compra for update;
+    select estado_oc, id_proveedor into v_estado, v_proveedor from compras where id_compra = p_id_compra for update;
     if v_estado is distinct from 'ABI' then
         raise exception 'Solo se agregan insumos a órdenes en estado Abierto (ABI).';
     end if;
@@ -2688,6 +2697,9 @@ begin
     from insumos where id_insumo = p_id_insumo and estado_ins = 'ACT';
     if v_um is null then
         raise exception 'El insumo % no existe o está inactivo.', p_id_insumo;
+    end if;
+    if not exists (select 1 from insxprv where id_proveedor = v_proveedor and id_insumo = p_id_insumo) then
+        raise exception 'Este proveedor no ofrece ese insumo. Agrégalo en la ficha del proveedor ("Insumos que ofrece") o pídelo a otro proveedor.';
     end if;
     perform fn_factor_conversion(p_id_insumo, v_um);  -- valida que exista la conversión
 
@@ -3959,7 +3971,7 @@ begin
         'departamentos', 'cargos', 'empleados', 'cargosxempleado', 'cargas',
         'pagos', 'pagxemp', 'bonificaciones', 'bonxempxpag', 'descuentos', 'desxempxpag',
         'usuarios', 'roles', 'usuariosxroles', 'permisos', 'rolesxpermisos', 'log_auditoria',
-        'insumos', 'conversiones_um', 'proveedores', 'compras', 'insxoc', 'recepciones', 'insxrec',
+        'insumos', 'conversiones_um', 'proveedores', 'insxprv', 'compras', 'insxoc', 'recepciones', 'insxrec',
         'recetas_subreceta', 'producciones', 'lotes_insumos', 'ajustes', 'insxaju', 'movimientos_inventario',
         'productos_menu', 'recetas', 'grupos_modificadores', 'modificadores', 'productosxgrupos', 'modificadoresxinsumos',
         'clientes', 'facturas', 'proxfac', 'proxfacxmod', 'comandas', 'proxcom', 'reservas',
@@ -4520,6 +4532,28 @@ select i.id_insumo, 'PAQ', 'UNI', v.factor from (values
     ('Alitas de pollo', 50), ('Chorizo parrillero', 10), ('Morcilla', 10), ('Salchicha', 20),
     ('Queso holandés en láminas', 20), ('Pan de hamburguesa', 12)) as v(nombre, factor)
 join insumos i on i.ins_descripcion = v.nombre;
+
+-- Insumos que ofrece cada proveedor
+insert into insxprv (id_proveedor, id_insumo)
+select p.id_proveedor, i.id_insumo
+from (values
+    ('Importadora de Carnes del Plata', array['Carne de res para asar', 'Carne molida de res', 'Colita de cuadril uruguaya', 'Picaña uruguaya',
+        'Rib eye uruguayo', 'Chuleta de lomo de cerdo', 'Chuleta de pierna de cerdo']),
+    ('Avícola y Embutidos La Sierra', array['Alitas de pollo', 'Filete de pollo', 'Chorizo parrillero', 'Morcilla', 'Salchicha',
+        'Tocino (bacon)', 'Huevo']),
+    ('Mercado Mayorista Verde Fresco', array['Aguacate', 'Apio', 'Cebolla', 'Champiñón', 'Cilantro', 'Frutilla', 'Hierbabuena', 'Lechuga',
+        'Limón', 'Mora', 'Papa', 'Tomate', 'Zanahoria', 'Pulpa de guanábana', 'Pulpa de maracuyá']),
+    ('Distribuidora de Licores Andes', array['Amaretto', 'Gin', 'Licor de coco', 'Ron blanco', 'Tequila blanco', 'Triple sec', 'Vino tinto',
+        'Vodka', 'Whisky', 'Granadina']),
+    ('Distribuidora de Bebidas Norte', array['Agua mineral 500 ml', 'Agua natural 500 ml', 'Agua tónica', 'Club 1L', 'Coca-Cola',
+        'Gaseosa personal', 'Ginger ale', 'Pilsener 1L', 'Refresco de toronja', 'Soda', 'Té helado', 'Jugo de naranja', 'Jugo de piña']),
+    ('Abastos Gourmet Quito', array['Aceite vegetal', 'Azúcar', 'Crema de leche', 'Leche de coco', 'Mayonesa', 'Pan de hamburguesa',
+        'Queso cheddar líquido', 'Queso holandés en láminas', 'Sal', 'Salsa BBQ', 'Salsa Honey Mustard', 'Salsa Jack Daniel''s',
+        'Salsa ranch', 'Totopos'])
+) as v (proveedor, insumos)
+join proveedores p on p.prv_nombre = v.proveedor
+join insumos i on i.ins_descripcion = any (v.insumos)
+on conflict do nothing;
 
 /* -------------------------------------------------------------------------
    SUB-RECETAS (ingredientes por tanda de 1000 g / 1000 ml) - EJEMPLO

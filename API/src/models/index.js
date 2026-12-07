@@ -28,6 +28,7 @@ module.exports = {
   recepciones: require('./recepciones.model'),
   insxrec: require('./insxrec.model'),
   proveedores: require('./proveedores.model'),
+  insxprv: require('./insxprv.model'),
   empleados: require('./empleados.model'),
   departamentos: require('./departamentos.model'),
   cargos: require('./cargos.model'),

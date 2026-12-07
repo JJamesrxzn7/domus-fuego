@@ -417,6 +417,13 @@ create table compras (
     constraint chk_compras_totales check (oc_subtotal >= 0 and oc_iva >= 0 and oc_total >= 0)
 );
 
+-- Insumos que ofrece cada proveedor: la orden de compra solo acepta estos.
+create table insxprv (
+    id_proveedor  char(10) not null references proveedores (id_proveedor),
+    id_insumo     char(10) not null references insumos (id_insumo),
+    constraint pk_insxprv primary key (id_proveedor, id_insumo)
+);
+
 -- Detalle de la OC: insumos pedidos en su unidad de compra (KG, BOT, CAJ...).
 create table insxoc (
     id_compra     char(10)      not null references compras (id_compra),

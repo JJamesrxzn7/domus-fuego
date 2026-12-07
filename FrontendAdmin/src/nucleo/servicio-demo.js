@@ -692,10 +692,13 @@ const PROCESOS = {
     return { id: c.id_compra, mensaje: 'Orden de compra creada. Agrega los insumos.' };
   },
   compra_agregar_insumo(p) {
-    exigeDoc('compras', p.id_compra, 'estado_oc', ['ABI'], 'agregar insumos');
+    const oc = exigeDoc('compras', p.id_compra, 'estado_oc', ['ABI'], 'agregar insumos');
     const d = validarParametros('insxoc', p, ['id_insumo', 'ixo_cantidad', 'ixo_valor', 'id_um_compra'], ['id_um_compra']);
     const ins = buscar('insumos', { id_insumo: d.id_insumo });
     if (ins.estado_ins !== 'ACT') falla('El insumo está inactivo.', 'id_insumo');
+    if (!(bd.insxprv || []).some((x) => x.id_proveedor === oc.id_proveedor && x.id_insumo === d.id_insumo)) {
+      falla('Este proveedor no ofrece ese insumo. Agrégalo en la ficha del proveedor ("Insumos que ofrece") o pídelo a otro proveedor.', 'id_insumo');
+    }
     const um = d.id_um_compra || ins.id_um_base;
     factor(d.id_insumo, um);
     const linea = buscar('insxoc', { id_compra: p.id_compra, id_insumo: d.id_insumo });

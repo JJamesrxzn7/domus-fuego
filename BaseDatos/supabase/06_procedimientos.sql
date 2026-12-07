@@ -35,11 +35,12 @@ create or replace function sp_compra_agregar_insumo(
 returns void
 language plpgsql volatile set search_path = public as $$
 declare
-    v_estado char(3);
-    v_um     char(3);
+    v_estado    char(3);
+    v_proveedor char(10);
+    v_um        char(3);
 begin
     perform fn_set_usuario(p_id_usuario);
-    select estado_oc into v_estado from compras where id_compra = p_id_compra for update;
+    select estado_oc, id_proveedor into v_estado, v_proveedor from compras where id_compra = p_id_compra for update;
     if v_estado is distinct from 'ABI' then
         raise exception 'Solo se agregan insumos a órdenes en estado Abierto (ABI).';
     end if;
@@ -47,6 +48,9 @@ begin
     from insumos where id_insumo = p_id_insumo and estado_ins = 'ACT';
     if v_um is null then
         raise exception 'El insumo % no existe o está inactivo.', p_id_insumo;
+    end if;
+    if not exists (select 1 from insxprv where id_proveedor = v_proveedor and id_insumo = p_id_insumo) then
+        raise exception 'Este proveedor no ofrece ese insumo. Agrégalo en la ficha del proveedor ("Insumos que ofrece") o pídelo a otro proveedor.';
     end if;
     perform fn_factor_conversion(p_id_insumo, v_um);  -- valida que exista la conversión
 
