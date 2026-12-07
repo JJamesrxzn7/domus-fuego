@@ -94,16 +94,20 @@ public/               iconos.svg (sprite), fuentes, imágenes, login.html
 
 ## Módulos
 
-| Módulo | Secciones |
-|---|---|
-| Ventas | Facturas, detalle, modificadores vendidos, comandas, reservas, clientes |
-| Menú y recetas | Platos y bebidas, recetas, grupos de opciones, opciones, insumos por opción |
-| Inventario | Insumos, lotes, kárdex, ajustes, producción interna, sub-recetas, conversiones |
-| Compras | Órdenes de compra, recepciones, proveedores |
-| Talento humano | Empleados, departamentos, cargos, cargas, roles de pago, bonificaciones, descuentos |
-| Contabilidad | Asientos, plan de cuentas, tipos de cuenta, centros de costo, bancos |
-| Seguridad | Usuarios, roles, permisos (matriz por rol), auditoría |
-| Configuración | Categorías, unidades de medida, ciudades, parámetros |
+El menú muestra las cabeceras y los catálogos (34 pantallas). Las 19 tablas de detalle no salen en el
+menú: se manejan dentro de su cabecera, con su propia sección (la API sigue sirviendo las 53 tablas y
+cada detalle conserva su ruta). Se definen en `DF.modulos` (`tablas` y `detalles`) de `src/nucleo/etiquetas.js`.
+
+| Módulo | En el menú | Dentro de su cabecera |
+|---|---|---|
+| Ventas | Facturas, comandas, reservas, clientes | Productos y opciones elegidas (factura), productos a preparar (comanda) |
+| Menú y recetas | Platos y bebidas, grupos de opciones, opciones | Receta y grupos de opciones (plato), insumos que consume (opción) |
+| Inventario | Insumos, lotes, kárdex, ajustes, producción interna | Ingredientes de una tanda (solo sub-recetas), "Se usa en estos platos" y conversiones (insumo), lotes ajustados (ajuste) |
+| Compras | Órdenes de compra, recepciones, proveedores | Insumos pedidos (orden), insumos a recibir (recepción) |
+| Talento humano | Empleados, departamentos, cargos, roles de pago, bonificaciones, descuentos | Cargos y cargas familiares (empleado); nómina, bonificaciones y descuentos (rol de pago) |
+| Contabilidad | Asientos, plan de cuentas, tipos de cuenta, centros de costo, bancos | Líneas del asiento |
+| Seguridad | Usuarios, roles, permisos, auditoría | Roles (usuario), matriz de permisos (rol) |
+| Configuración | Categorías, unidades de medida, ciudades, parámetros | — |
 
 ## Calidad
 

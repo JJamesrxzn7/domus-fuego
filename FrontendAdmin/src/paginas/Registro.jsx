@@ -30,7 +30,7 @@ export default function Registro() {
   const { modulo, tabla, id } = useParams();
   const app = useApp();
   const mod = DF.modulos.find((m) => m.id === modulo);
-  if (!mod || !mod.tablas.includes(tabla)) return <NoEncontrada />;
+  if (!mod || !DF.todasDe(mod).includes(tabla)) return <NoEncontrada />;
   if (!app.puedeVer(tabla)) return <SinPermiso modulo={mod} tabla={tabla} />;
   if (meta(tabla).pk.length !== 1 || id.length > 40) return <NoEncontrada />;
   return <ContenidoRegistro key={tabla + '/' + id} t={tabla} id={id} mod={mod} />;
@@ -140,6 +140,7 @@ function ContenidoRegistro({ t, id, mod }) {
 
       {(info.detalle || [])
         .filter((det) => app.puedeVer(det.t))
+        .filter((det) => !det.si || fila[det.si]) // ej. ingredientes solo en las sub-recetas
         .filter((det) => !(t === 'roles' && det.t === 'rolesxpermisos' && app.puedeEscribir('rolesxpermisos'))) // ya está en la matriz
         .map((det) => <SeccionHija key={'hija-' + det.t + '-' + version} app={app} padre={t} filaPadre={fila} det={det} recargar={recargar} />)}
 
@@ -151,7 +152,7 @@ function ContenidoRegistro({ t, id, mod }) {
 /* ---------- Líneas del documento / registros relacionados ---------- */
 function SeccionHija({ app, padre, filaPadre, det, recargar }) {
   const h = det.t;
-  const enlace = enlaceHijo(padre, h);
+  const enlace = det.enlace || enlaceHijo(padre, h); // det.enlace: [[columna hija, columna padre]] si hay dos FK al padre
   const filtros = Object.fromEntries(enlace.map(([hc, pc]) => [hc, filaPadre[pc]]));
   const columnas = (DF.tablas[h].lista || []).filter((c) => !(c in filtros) && DF.columna(h, c));
   const [r, setR] = useState(null);
@@ -168,7 +169,7 @@ function SeccionHija({ app, padre, filaPadre, det, recargar }) {
   // Agregar línea: proceso del documento o formulario genérico con el padre fijo.
   const accionLinea = accionesDe(app, padre, filaPadre, (a) => a.linea === h);
   let agregarGenerico = false;
-  if (!accionLinea.length && meta(h).c && app.puedeEscribir(h) && enlace.length) {
+  if (!det.consulta && !accionLinea.length && meta(h).c && app.puedeEscribir(h) && enlace.length) {
     const condPadre = meta(padre).cond;
     agregarGenerico = !condPadre || condPadre.val.includes(filaPadre[condPadre.col]);
   }

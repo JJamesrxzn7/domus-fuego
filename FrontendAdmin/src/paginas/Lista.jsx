@@ -26,7 +26,7 @@ export default function Lista() {
   const { modulo, tabla } = useParams();
   const app = useApp();
   const mod = DF.modulos.find((m) => m.id === modulo);
-  if (!mod || !mod.tablas.includes(tabla)) return <NoEncontrada />;
+  if (!mod || !DF.todasDe(mod).includes(tabla)) return <NoEncontrada />;
   if (!app.puedeVer(tabla)) return <SinPermiso modulo={mod} tabla={tabla} />;
   return <ContenidoLista key={tabla} t={tabla} mod={mod} />;
 }

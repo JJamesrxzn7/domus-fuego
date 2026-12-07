@@ -14,7 +14,7 @@ export const pkSimple = (t) => meta(t).pk.length === 1;
 export const mayus = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 
 /* ------------------------------ RUTAS ------------------------------ */
-export const moduloDe = (t) => DF.modulos.find((m) => m.tablas.includes(t)) || null;
+export const moduloDe = (t) => DF.modulos.find((m) => DF.todasDe(m).includes(t)) || null;
 export const rutaLista = (t) => `/${moduloDe(t)?.id || 'x'}/${t}`;
 export const rutaFicha = (t, id) => `${rutaLista(t)}/${encodeURIComponent(String(id).trim())}`;
 

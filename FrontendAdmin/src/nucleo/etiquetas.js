@@ -8,23 +8,33 @@
    ========================================================================= */
 import DF from './df.js';
 
-/* ------------------------------ MÓDULOS ------------------------------ */
+/* ------------------------------ MÓDULOS ------------------------------
+   tablas: las que salen en el menú (cabeceras y catálogos).
+   detalles: líneas que se manejan dentro de su cabecera (la factura con sus
+   productos, la receta dentro del plato…). No salen en el menú, pero tienen
+   ruta propia y la API las sigue sirviendo. */
 DF.modulos = [
-  { id: 'ventas', nombre: 'Ventas', icono: 'shopping-cart', tablas: ['facturas', 'proxfac', 'proxfacxmod', 'comandas', 'proxcom', 'reservas', 'clientes'] },
-  { id: 'menu', nombre: 'Menú y recetas', icono: 'utensils', tablas: ['productos_menu', 'recetas', 'grupos_modificadores', 'modificadores', 'productosxgrupos', 'modificadoresxinsumos'] },
-  { id: 'inventario', nombre: 'Inventario', icono: 'package', tablas: ['insumos', 'lotes_insumos', 'movimientos_inventario', 'ajustes', 'insxaju', 'producciones', 'recetas_subreceta', 'conversiones_um'] },
-  { id: 'compras', nombre: 'Compras', icono: 'truck', tablas: ['compras', 'insxoc', 'recepciones', 'insxrec', 'proveedores'] },
-  { id: 'talento', nombre: 'Talento humano', icono: 'users', tablas: ['empleados', 'departamentos', 'cargos', 'cargosxempleado', 'cargas', 'pagos', 'pagxemp', 'bonificaciones', 'bonxempxpag', 'descuentos', 'desxempxpag'] },
-  { id: 'contabilidad', nombre: 'Contabilidad', icono: 'calculator', tablas: ['asientos', 'ctaxasi', 'cuentas', 'tipo_cuenta', 'centros_costos', 'bancos'] },
-  { id: 'seguridad', nombre: 'Seguridad', icono: 'shield', tablas: ['usuarios', 'roles', 'usuariosxroles', 'permisos', 'rolesxpermisos', 'log_auditoria'] },
+  { id: 'ventas', nombre: 'Ventas', icono: 'shopping-cart', tablas: ['facturas', 'comandas', 'reservas', 'clientes'], detalles: ['proxfac', 'proxfacxmod', 'proxcom'] },
+  { id: 'menu', nombre: 'Menú y recetas', icono: 'utensils', tablas: ['productos_menu', 'grupos_modificadores', 'modificadores'], detalles: ['recetas', 'productosxgrupos', 'modificadoresxinsumos'] },
+  { id: 'inventario', nombre: 'Inventario', icono: 'package', tablas: ['insumos', 'lotes_insumos', 'movimientos_inventario', 'ajustes', 'producciones'], detalles: ['insxaju', 'recetas_subreceta', 'conversiones_um'] },
+  { id: 'compras', nombre: 'Compras', icono: 'truck', tablas: ['compras', 'recepciones', 'proveedores'], detalles: ['insxoc', 'insxrec'] },
+  { id: 'talento', nombre: 'Talento humano', icono: 'users', tablas: ['empleados', 'departamentos', 'cargos', 'pagos', 'bonificaciones', 'descuentos'], detalles: ['cargosxempleado', 'cargas', 'pagxemp', 'bonxempxpag', 'desxempxpag'] },
+  { id: 'contabilidad', nombre: 'Contabilidad', icono: 'calculator', tablas: ['asientos', 'cuentas', 'tipo_cuenta', 'centros_costos', 'bancos'], detalles: ['ctaxasi'] },
+  { id: 'seguridad', nombre: 'Seguridad', icono: 'shield', tablas: ['usuarios', 'roles', 'permisos', 'log_auditoria'], detalles: ['usuariosxroles', 'rolesxpermisos'] },
   { id: 'catalogos', nombre: 'Configuración', icono: 'settings', tablas: ['categorias', 'unidades_medida', 'ciudades', 'parametros'] },
 ];
 
+/** Todas las tablas de un módulo: las del menú y sus detalles. */
+DF.todasDe = (m) => [...m.tablas, ...(m.detalles || [])];
+
 /* ------------------------------ TABLAS ------------------------------
    t: título · s: singular · d: descripción · lista: columnas del listado
-   detalle: tablas hijas que se muestran dentro del registro            */
+   detalle: tablas hijas que se muestran dentro del registro. Opciones:
+     enlace [[hija, padre]] si la hija apunta dos veces al padre o a otra tabla,
+     si: columna booleana del padre que debe estar activa para mostrarla,
+     consulta: solo lectura (sin botón de agregar).                        */
 DF.tablas = {
-  facturas: { t: 'Facturas', s: 'factura', d: 'Ventas del punto de venta. Al aprobarlas se envían las comandas y se descuenta el inventario.', lista: ['id_factura', 'fac_fecha', 'id_cliente', 'fac_formapago', 'fac_total', 'estado_fac'], detalle: [{ t: 'proxfac', titulo: 'Productos' }, { t: 'comandas', titulo: 'Comandas generadas' }] },
+  facturas: { t: 'Facturas', s: 'factura', d: 'Ventas del punto de venta. Al aprobarlas se envían las comandas y se descuenta el inventario.', lista: ['id_factura', 'fac_fecha', 'id_cliente', 'fac_formapago', 'fac_total', 'estado_fac'], detalle: [{ t: 'proxfac', titulo: 'Productos' }, { t: 'proxfacxmod', titulo: 'Opciones elegidas', enlace: [['id_factura', 'id_factura']], consulta: true }, { t: 'comandas', titulo: 'Comandas generadas' }] },
   proxfac: { t: 'Detalle de facturas', s: 'línea de factura', d: 'Productos vendidos en cada factura.', lista: ['id_factura', 'pxf_linea', 'id_producto', 'pxf_cantidad', 'pxf_precio', 'pxf_subtotal', 'estado_pxf'] },
   proxfacxmod: { t: 'Modificadores vendidos', s: 'modificador vendido', d: 'Opciones elegidas en cada línea de factura (papas, salsa, término…).', lista: ['id_factura', 'pxf_linea', 'id_modificador', 'pfm_precio_extra'] },
   comandas: { t: 'Comandas', s: 'comanda', d: 'Órdenes de preparación para cocina y barra.', lista: ['id_comanda', 'com_fechahora', 'id_factura', 'com_area', 'com_num_produc', 'estado_com'], detalle: [{ t: 'proxcom', titulo: 'Productos a preparar' }] },
@@ -39,7 +49,7 @@ DF.tablas = {
   productosxgrupos: { t: 'Opciones por producto', s: 'grupo del producto', d: 'Qué grupos de opciones ofrece cada producto.', lista: ['id_producto', 'id_grupo', 'pxg_orden'] },
   modificadoresxinsumos: { t: 'Insumos por opción', s: 'insumo de la opción', d: 'Insumos extra que consume una opción (ej. "Fritas" usa aceite).', lista: ['id_modificador', 'id_insumo', 'mxi_cantidad', 'mxi_porcentaje_merma'], agrupar: 'id_modificador' },
 
-  insumos: { t: 'Insumos', s: 'insumo', d: 'Materia prima y sub-recetas. El costo es lo que nos cobra el proveedor (por kilo, litro o unidad); el stock y el costo se actualizan solos con cada compra.', lista: ['ins_descripcion', 'id_categoria', 'id_um_base', 'ins_stock_actual', 'ins_stock_minimo', 'ins_costo_promedio', 'estado_ins'], detalle: [{ t: 'lotes_insumos', titulo: 'Lotes' }, { t: 'conversiones_um', titulo: 'Conversiones de unidad' }] },
+  insumos: { t: 'Insumos', s: 'insumo', d: 'Materia prima y sub-recetas. El costo es lo que nos cobra el proveedor (por kilo, litro o unidad); el stock y el costo se actualizan solos con cada compra.', lista: ['ins_descripcion', 'id_categoria', 'id_um_base', 'ins_stock_actual', 'ins_stock_minimo', 'ins_costo_promedio', 'estado_ins'], detalle: [{ t: 'lotes_insumos', titulo: 'Lotes' }, { t: 'recetas_subreceta', titulo: 'Ingredientes de una tanda', enlace: [['id_subreceta', 'id_insumo']], si: 'ins_es_subreceta' }, { t: 'recetas', titulo: 'Se usa en estos platos', consulta: true }, { t: 'conversiones_um', titulo: 'Conversiones de unidad' }] },
   lotes_insumos: { t: 'Lotes', s: 'lote', d: 'Cada ingreso de inventario con su caducidad (salidas por FEFO: primero el que vence antes).', lista: ['id_lote', 'id_insumo', 'lot_origen', 'lot_fecha_ingreso', 'lot_fecha_caducidad', 'lot_qty_disponible', 'estado_lot'] },
   movimientos_inventario: { t: 'Kárdex', s: 'movimiento', d: 'El registro de todo lo que entra y sale de bodega: compras, inventario inicial, ventas, producción y ajustes. Cada línea dice cuánto se movió y a qué costo. Solo lectura.', lista: ['mov_fechahora', 'mov_tipo', 'id_insumo', 'id_lote', 'mov_documento', 'mov_cantidad', 'mov_costo_unitario'] },
   ajustes: { t: 'Ajustes de inventario', s: 'ajuste', d: 'Mermas, caducidades, daños o diferencias de conteo. Se aprueban o anulan.', lista: ['id_ajuste', 'aju_fechahora', 'aju_descripcion', 'id_empleado', 'aju_num_produc', 'estado_aju'], detalle: [{ t: 'insxaju', titulo: 'Lotes ajustados' }] },
