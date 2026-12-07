@@ -878,7 +878,10 @@ const PROCESOS = {
     const v = Number(p.valor);
     const pct = p.es_porcentaje === true || p.es_porcentaje === 'true';
     if (!Number.isFinite(v) || v < 0 || (pct && v > 100)) falla(pct ? 'El porcentaje va de 0 a 100.' : 'El descuento no es válido.', 'valor', { valor: 'Valor no válido.' });
-    actualizar('facturas', f, { fac_descuento: Math.min(Number(f.fac_subtotal), redondear(pct ? f.fac_subtotal * v / 100 : v)) });
+    const descuento = redondear(pct ? f.fac_subtotal * v / 100 : v);
+    if (!(Number(f.fac_subtotal) > 0)) falla('Agrega productos antes de aplicar un descuento.');
+    if (descuento >= Number(f.fac_subtotal)) falla('El descuento no puede cubrir todo el subtotal: la factura quedaría en $0.', 'valor', { valor: 'Debe ser menor que el subtotal.' });
+    actualizar('facturas', f, { fac_descuento: descuento });
     recalcularFactura(f.id_factura);
     return { mensaje: 'Descuento aplicado.' };
   },
@@ -886,6 +889,7 @@ const PROCESOS = {
     const f = exigeDoc('facturas', p.id_factura, 'estado_fac', ['ABI'], 'aprobar');
     const lineas = bd.proxfac.filter((l) => l.id_factura === f.id_factura);
     if (!lineas.length) falla('La factura no tiene productos.');
+    if (!(Number(f.fac_total) > 0)) falla('El total de la factura es $0: no se puede cobrar.');
     lineas.forEach((l) => actualizar('proxfac', l, { estado_pxf: 'APR' }));
     actualizar('facturas', f, { estado_fac: 'APR' });
     for (const area of ['COC', 'BAR']) {

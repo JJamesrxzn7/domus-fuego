@@ -343,6 +343,7 @@ dialog.dialogo::backdrop { background: rgb(13 11 10 / 0.6); }
 .registro { display: grid; gap: 1.25rem; }
 .registro__resumen { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
 .barra-proceso { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--borde); background: var(--superficie-2); border-radius: var(--radio-grande) var(--radio-grande) 0 0; }
+.barra-proceso__motivo { flex-basis: 100%; margin: 0; font-size: 0.9rem; color: var(--tinta); display: flex; gap: 0.5rem; align-items: center; }
 .barra-proceso__texto { margin-right: auto; font-size: 0.9rem; color: var(--tinta-suave); display: flex; gap: 0.5rem; align-items: center; }
 .ficha { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem 1.5rem; margin: 0; }
 .ficha div { min-width: 0; }

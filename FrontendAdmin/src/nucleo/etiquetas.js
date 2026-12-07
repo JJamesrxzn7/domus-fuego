@@ -274,25 +274,30 @@ DF.reglasTabla = {
    Botones de proceso por tabla: cuándo se muestran y qué datos piden.
    en: estados en que aplica · tono: estilo del botón · confirmar: texto
    campos: formulario (usa las mismas columnas del esquema)            */
+/* requiere: [[condición sobre el documento, motivo]]. Si alguna no se cumple,
+   el botón se muestra desactivado con el motivo a la vista (la base de datos
+   también lo rechaza; esto evita presionar algo que va a fallar). */
+const mayorQueCero = (v) => Number(v) > 0;
+
 DF.accionesUI = {
   compra_crear: { tabla: 'compras', texto: 'Nueva orden de compra', icono: 'plus', crea: true, campos: [{ n: 'id_proveedor', de: 'compras' }, { n: 'oc_fechaentrega', de: 'compras', tipo: 'date', futuro: true }] },
   compra_agregar_insumo: { tabla: 'compras', texto: 'Agregar insumo', icono: 'plus', en: ['ABI'], linea: 'insxoc', campos: [{ n: 'id_insumo', de: 'insxoc' }, { n: 'ixo_cantidad', de: 'insxoc' }, { n: 'id_um_compra', de: 'insxoc', opcional: true, ayuda: 'Si la dejas vacía se usa la unidad base del insumo.' }, { n: 'ixo_valor', de: 'insxoc' }] },
-  compra_aprobar: { tabla: 'compras', texto: 'Aprobar', icono: 'check', tono: 'exito', en: ['ABI'], confirmar: 'Se generará la recepción para bodega y el asiento contable. La orden ya no podrá modificarse.' },
+  compra_aprobar: { tabla: 'compras', texto: 'Aprobar', icono: 'check', tono: 'exito', en: ['ABI'], requiere: [[(f) => mayorQueCero(f.oc_total), 'Para aprobar, agrega al menos un insumo con su valor.']], confirmar: 'Se generará la recepción para bodega y el asiento contable. La orden ya no podrá modificarse.' },
   compra_anular: { tabla: 'compras', texto: 'Anular', icono: 'ban', tono: 'peligro', en: ['ABI'], confirmar: 'La orden quedará anulada y no podrá usarse.' },
   recepcion_registrar_linea: { tabla: 'recepciones', texto: 'Registrar lo recibido', icono: 'package-check', en: ['PEN'], porLinea: 'insxrec', campos: [{ n: 'id_insumo', de: 'insxrec', fijo: true }, { n: 'ixr_qty_recibida', de: 'insxrec' }, { n: 'ixr_lote_proveedor', de: 'insxrec' }, { n: 'ixr_fecha_caducidad', de: 'insxrec', futuro: true }, { n: 'ixr_motivo', de: 'insxrec' }] },
   recepcion_recibir: { tabla: 'recepciones', texto: 'Confirmar recepción', icono: 'package-check', tono: 'exito', en: ['PEN'], confirmar: 'Los insumos recibidos ingresarán a bodega como lotes nuevos.' },
   recepcion_cancelar: { tabla: 'recepciones', texto: 'Cancelar recepción', icono: 'ban', tono: 'peligro', en: ['PEN'], confirmar: 'La recepción quedará cancelada.' },
   inventario_inicial: { tabla: 'lotes_insumos', texto: 'Inventario inicial', icono: 'plus', crea: true, campos: [{ n: 'id_insumo', de: 'lotes_insumos' }, { n: 'lot_qty_inicial', de: 'lotes_insumos', ayuda: 'En la unidad base del insumo.' }, { n: 'lot_costo_unitario', de: 'lotes_insumos' }, { n: 'lot_fecha_caducidad', de: 'lotes_insumos', futuro: true }] },
   ajuste_agregar_lote: { tabla: 'ajustes', texto: 'Agregar lote', icono: 'plus', en: ['ABI'], linea: 'insxaju', campos: [{ n: 'id_lote', de: 'insxaju' }, { n: 'ixa_tipo_motivo', de: 'insxaju' }, { n: 'ixa_cantidad', de: 'insxaju' }, { n: 'ixa_observacion', de: 'insxaju' }] },
-  ajuste_aprobar: { tabla: 'ajustes', texto: 'Aprobar', icono: 'check', tono: 'exito', en: ['ABI'], confirmar: 'Se actualizará el inventario de los lotes del ajuste.' },
+  ajuste_aprobar: { tabla: 'ajustes', texto: 'Aprobar', icono: 'check', tono: 'exito', en: ['ABI'], requiere: [[(f) => mayorQueCero(f.aju_num_produc), 'Para aprobar, agrega al menos un lote al ajuste.']], confirmar: 'Se actualizará el inventario de los lotes del ajuste.' },
   ajuste_anular: { tabla: 'ajustes', texto: 'Anular', icono: 'ban', tono: 'peligro', en: ['ABI'], confirmar: 'El ajuste quedará anulado.' },
   produccion_crear: { tabla: 'producciones', texto: 'Nueva producción', icono: 'plus', crea: true, campos: [{ n: 'id_insumo', de: 'producciones', filtro: { ins_es_subreceta: true }, etiqueta: 'Sub-receta' }, { n: 'prd_cantidad', de: 'producciones' }, { n: 'id_empleado', de: 'producciones', etiqueta: 'Preparada por' }, { n: 'prd_fecha_caducidad', de: 'producciones', futuro: true }, { n: 'prd_observacion', de: 'producciones' }] },
   produccion_aprobar: { tabla: 'producciones', texto: 'Aprobar', icono: 'check', tono: 'exito', en: ['ABI'], confirmar: 'Se descontarán los ingredientes y se creará el lote de la sub-receta.' },
   produccion_anular: { tabla: 'producciones', texto: 'Anular', icono: 'ban', tono: 'peligro', en: ['ABI'], confirmar: 'La producción quedará anulada.' },
   factura_crear: { tabla: 'facturas', texto: 'Nueva factura', icono: 'plus', crea: true, campos: [{ n: 'id_cliente', de: 'facturas', opcional: true, ayuda: 'Vacío = Consumidor final.' }, { n: 'fac_formapago', de: 'facturas' }, { n: 'fac_descripcion', de: 'facturas' }] },
   factura_agregar_producto: { tabla: 'facturas', texto: 'Agregar producto', icono: 'plus', en: ['ABI'], linea: 'proxfac', especial: 'producto' },
-  factura_descuento: { tabla: 'facturas', texto: 'Descuento', icono: 'percent', en: ['ABI'], campos: [{ n: 'es_porcentaje', tipo: 'opciones', etiqueta: 'Tipo', opciones: { true: 'Porcentaje', false: 'Valor en dólares' }, valor: 'true' }, { n: 'valor', tipo: 'numeric', etiqueta: 'Descuento', min: 0, escala: 2, obligatorio: true }] },
-  factura_aprobar: { tabla: 'facturas', texto: 'Cobrar y aprobar', icono: 'check', tono: 'exito', en: ['ABI'], confirmar: 'Se enviarán las comandas a cocina y barra y se descontará el inventario.' },
+  factura_descuento: { tabla: 'facturas', texto: 'Descuento', icono: 'percent', en: ['ABI'], requiere: [[(f) => mayorQueCero(f.fac_subtotal), 'Agrega productos antes de aplicar un descuento.']], campos: [{ n: 'es_porcentaje', tipo: 'opciones', etiqueta: 'Tipo', opciones: { true: 'Porcentaje', false: 'Valor en dólares' }, valor: 'true' }, { n: 'valor', tipo: 'numeric', etiqueta: 'Descuento', min: 0, escala: 2, obligatorio: true }] },
+  factura_aprobar: { tabla: 'facturas', texto: 'Cobrar y aprobar', icono: 'check', tono: 'exito', en: ['ABI'], requiere: [[(f) => mayorQueCero(f.fac_subtotal), 'Para cobrar, agrega al menos un producto.'], [(f) => mayorQueCero(f.fac_total), 'El total es $0: reduce el descuento para poder cobrar.']], confirmar: 'Se enviarán las comandas a cocina y barra y se descontará el inventario.' },
   factura_anular: { tabla: 'facturas', texto: 'Anular', icono: 'ban', tono: 'peligro', en: ['ABI'], confirmar: 'La factura quedará anulada.' },
   comanda_preparar: { tabla: 'comandas', texto: 'En preparación', icono: 'chef-hat', en: ['PEN'] },
   comanda_entregar: { tabla: 'comandas', texto: 'Entregar', icono: 'check', tono: 'exito', en: ['PEN', 'PRE'] },

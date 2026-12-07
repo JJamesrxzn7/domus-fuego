@@ -117,9 +117,19 @@ function ContenidoRegistro({ t, id, mod }) {
           <div className="barra-proceso" role="toolbar" aria-label="Acciones del registro">
             <p className="barra-proceso__texto"><Icono nombre="info" />{textoEstado(t, fila)}</p>
             {editar && <Boton texto="Editar" icono="pencil" alClic={() => { abrirRegistro(app, t, { fila, etiquetas, alGuardar: recargar }); }} />}
-            {procesos.map(([n, a]) => (
-              <Boton key={n} texto={a.texto} icono={a.icono} tono={a.tono} alClic={() => ejecutar(n)} />
-            ))}
+            {procesos.map(([n, a]) => {
+              const motivo = (a.requiere || []).find(([cumple]) => !cumple(fila))?.[1];
+              return (
+                <Boton
+                  key={n} texto={a.texto} icono={a.icono} tono={a.tono} alClic={() => ejecutar(n)}
+                  deshabilitado={Boolean(motivo)} aria-describedby={motivo ? 'motivo-' + n : undefined}
+                />
+              );
+            })}
+            {procesos.map(([n, a]) => {
+              const motivo = (a.requiere || []).find(([cumple]) => !cumple(fila))?.[1];
+              return motivo ? <p key={'m-' + n} id={'motivo-' + n} className="barra-proceso__motivo"><Icono nombre="circle-alert" />{motivo}</p> : null;
+            })}
             {borrable && (
               <Boton
                 texto={m.d === 'fis' ? 'Eliminar' : 'Inactivar'}
