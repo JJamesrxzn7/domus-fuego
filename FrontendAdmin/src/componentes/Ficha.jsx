@@ -17,7 +17,7 @@ export default function Ficha({ app, tabla, fila, etiquetas, alNavegar }) {
             <dd>
               {enlazar
                 ? <Link to={rutaFicha(col.fk.t, v)} onClick={alNavegar}>{textoValor(tabla, col.n, v, etiquetas)}</Link>
-                : <Valor tabla={tabla} n={col.n} v={v} etiquetas={etiquetas} />}
+                : <Valor tabla={tabla} n={col.n} v={v} etiquetas={etiquetas} fila={fila} />}
             </dd>
           </div>
         );

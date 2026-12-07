@@ -19,7 +19,7 @@ export default function FilaTabla({ app, t, fila, columnas, etiquetas, recargar,
   return (
     <tr>
       {columnas.map((c, i) => {
-        const valor = <Valor tabla={t} n={c} v={fila[c]} etiquetas={etiquetas} />;
+        const valor = <Valor tabla={t} n={c} v={fila[c]} etiquetas={etiquetas} fila={fila} />;
         const clases = [esNumerico(t, c) ? 'num' : '', i === 0 ? 'celda-principal' : ''].filter(Boolean).join(' ') || undefined;
         return (
           <td key={c} data-titulo={DF.etiqueta(c)} className={clases}>

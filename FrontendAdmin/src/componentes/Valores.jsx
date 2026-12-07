@@ -5,6 +5,7 @@
 import DF from '../nucleo/index.js';
 import Icono from './Icono.jsx';
 import { textoValor } from '../logica/registros.js';
+import { textoConUnidad, usaUnidad, useUnidades } from '../nucleo/unidades.js';
 
 /** Chip de estado con color (ACT, APR, ANU…). */
 export function Estado({ codigo }) {
@@ -14,9 +15,15 @@ export function Estado({ codigo }) {
   return <span className={'estado estado--' + tono}>{texto}</span>;
 }
 
-/** Valor formateado para tablas y fichas. */
-export function Valor({ tabla, n, v, etiquetas }) {
+/** Valor formateado para tablas y fichas. Con `fila`, las cantidades y costos
+    de insumos salen con su unidad ("40 g", "$24,00 / kg"). */
+export function Valor({ tabla, n, v, etiquetas, fila }) {
+  const unidades = useUnidades(Boolean(fila) && usaUnidad(n));
   if (v === null || v === undefined || v === '') return '—';
+  if (fila && usaUnidad(n)) {
+    const conUnidad = textoConUnidad(n, v, fila, unidades);
+    if (conUnidad) return conUnidad;
+  }
   if (/^estado_/.test(n)) return <Estado codigo={v} />;
   const col = DF.columna(tabla, n);
   if (col && col.tipo === 'bool' && !col.fk && !DF.valores[n]) {

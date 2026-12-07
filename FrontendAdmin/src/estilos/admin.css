@@ -448,6 +448,7 @@ code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; backgrou
   .datos td.acciones::before, .datos td.vacio::before { content: none; }
   .datos td.vacio { justify-content: center; }
   .datos .celda-principal { font-size: 1.02rem; }
+  .datos .fila-grupo th { display: block; width: 100%; }
   .paginacion { justify-content: center; }
   .demo__usuarios { grid-template-columns: 1fr; }
   .avisos { right: 0.5rem; left: 0.5rem; width: auto; bottom: 0.5rem; }
@@ -463,4 +464,11 @@ code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; backgrou
   .lateral, .barra, .cabecera__acciones, .herramientas, .paginacion, .acciones, .barra-proceso .boton, .avisos { display: none !important; }
   .app { display: block; }
   body, .tarjeta { background: #fff; box-shadow: none; }
+}
+
+/* Listas agrupadas (recetas por plato): una fila título por grupo. */
+.datos .fila-grupo th {
+  text-align: left; padding: 0.9rem 0.75rem 0.4rem; font-size: 1rem; font-weight: 700;
+  font-family: var(--fuente-titulos); color: var(--tinta); background: var(--superficie-2);
+  border-top: 2px solid var(--borde-fuerte);
 }

@@ -5,7 +5,7 @@
    CSV y acciones por fila. Los filtros de cada tabla se recuerdan al
    volver a ella durante la sesión.
    ========================================================================= */
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import DF, { CONFIG } from '../nucleo/index.js';
 import Boton from '../componentes/Boton.jsx';
@@ -91,14 +91,18 @@ function ContenidoLista({ t, mod }) {
   if (ce && est.estado) filtros[ce] = est.estado;
   for (const [k, v] of Object.entries(est.extra)) if (v) filtros[k] = v;
   const hayFiltro = Boolean(est.buscar || est.estado || est.desde || est.hasta || Object.values(est.extra).some(Boolean));
-  const consulta = { buscar: est.buscar, filtros, orden: est.orden, dir: est.dir, desde: est.desde, hasta: est.hasta };
+  /* Agrupar (recetas por plato, etc.): mientras no se ordene por otra columna,
+     las filas salen juntas bajo el nombre del plato y esa columna no se repite. */
+  const grupo = info.agrupar && (!est.orden || est.orden === info.agrupar) ? info.agrupar : null;
+  const vistaCols = grupo ? columnas.filter((c) => c !== grupo) : columnas;
+  const consulta = { buscar: est.buscar, filtros, orden: est.orden || info.agrupar || null, dir: est.dir, desde: est.desde, hasta: est.hasta };
   const claveConsulta = JSON.stringify({ ...consulta, pagina: est.pagina });
 
   /* ---------- Carga ---------- */
   useEffect(() => {
     const yo = ++solicitud.current;
     setCargando(true);
-    DF.api.listar(t, { ...consulta, pagina: est.pagina, limite: CONFIG.porPagina || 25 })
+    DF.api.listar(t, { ...consulta, pagina: est.pagina, limite: grupo ? 100 : CONFIG.porPagina || 25 })
       .then((r) => {
         if (yo !== solicitud.current) return;
         const paginas = Math.max(1, Math.ceil(r.total / r.limite));
@@ -135,7 +139,7 @@ function ContenidoLista({ t, mod }) {
   const paginas = datos ? Math.max(1, Math.ceil(datos.total / datos.limite)) : 1;
   const desde = datos?.total ? (datos.pagina - 1) * datos.limite + 1 : 0;
   const hasta = datos ? Math.min(datos.total, datos.pagina * datos.limite) : 0;
-  const ncol = columnas.length + 1;
+  const ncol = vistaCols.length + 1;
 
   let cuerpo;
   if (error) {
@@ -158,9 +162,20 @@ function ContenidoLista({ t, mod }) {
   } else {
     cuerpo = (
       <tbody>
-        {datos.filas.map((fila) => (
-          <FilaTabla key={m.pk.map((c) => fila[c]).join('|')} app={app} t={t} fila={fila} columnas={columnas} etiquetas={datos.etiquetas} recargar={recargar} />
-        ))}
+        {datos.filas.map((fila, i) => {
+          const clave = m.pk.map((c) => fila[c]).join('|');
+          const filaVista = <FilaTabla key={clave} app={app} t={t} fila={fila} columnas={vistaCols} etiquetas={datos.etiquetas} recargar={recargar} />;
+          if (!grupo || (i > 0 && datos.filas[i - 1][grupo] === fila[grupo])) return filaVista;
+          const valor = String(fila[grupo] ?? '').trim();
+          return (
+            <Fragment key={'g-' + clave}>
+              <tr className="fila-grupo">
+                <th scope="colgroup" colSpan={ncol}>{datos.etiquetas?.[grupo]?.[valor] || valor || '—'}</th>
+              </tr>
+              {filaVista}
+            </Fragment>
+          );
+        })}
       </tbody>
     );
   }
@@ -249,7 +264,7 @@ function ContenidoLista({ t, mod }) {
             <caption className="sr-only">{info.t}. Los encabezados con botón permiten ordenar.</caption>
             <thead>
               <tr>
-                {columnas.map((c) => {
+                {vistaCols.map((c) => {
                   const activo = est.orden === c;
                   return (
                     <th
