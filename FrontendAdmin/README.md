@@ -153,6 +153,14 @@ pero solo como proporción entre 0 y 1 (0.15, 0.12…): la base rechaza "15" o t
 en las ventas y compras que se calculen desde ese momento; lo ya aprobado conserva su IVA y el cambio
 queda en la auditoría.
 
+### Documentos aprobados
+
+Órdenes de compra, recepciones, ajustes, producciones, facturas, pagos y asientos se corrigen solo
+mientras están abiertos. Una vez aprobados, anulados o cerrados quedan como constancia: el ERP solo
+los muestra (sin Editar ni Eliminar, ni en el encabezado ni en sus líneas), la API rechaza cambios en
+sus líneas y la base de datos impide borrar el documento o cualquiera de sus líneas aunque alguien se
+conecte directo (parche `15_documentos_cerrados.sql`).
+
 ## Calidad
 
 - **Accesibilidad (WCAG 2.2 AA):** axe-core con 0 violaciones en ingreso, tablero, listados, fichas, auditoría,
