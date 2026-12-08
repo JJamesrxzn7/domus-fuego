@@ -16,6 +16,20 @@ import CONFIG from './config.js';
 import { ESQUEMA, ACCIONES_BD } from './esquema.js';
 import DATOS_DEMO from './datos-demo.json';
 
+/** Igual que la base (parche 17): cuánto falta, en su unidad, y dónde se repone. */
+function textoCantidadBase(v, um) {
+  let x = Number(v) || 0; let u = String(um || '').trim().toLowerCase();
+  if (u === 'gr') { u = Math.abs(x) >= 1000 ? 'kg' : 'g'; if (u === 'kg') x /= 1000; }
+  else if (u === 'ml') { u = Math.abs(x) >= 1000 ? 'L' : 'ml'; if (u === 'L') x /= 1000; }
+  else if (u === 'uni') u = 'unid';
+  return `${String(Math.round(x * 100) / 100).replace('.', ',')} ${u}`;
+}
+function faltaStock(ins, necesita, hay) {
+  const um = ins.id_um_base;
+  const donde = ins.ins_es_subreceta ? 'Prepara más en Inventario → Producción interna.' : 'Compra más en Compras → Órdenes de compra.';
+  return `No hay suficiente "${String(ins.ins_descripcion).trim()}" en bodega: se necesitan ${textoCantidadBase(necesita, um)} y hay ${textoCantidadBase(hay, um)}. ${donde}`;
+}
+
 const CFG = CONFIG;
 const CLAVE_BD = 'domus-erp-demo-v1';
 const CLAVE_SESION = 'domus-erp-sesion';
@@ -836,7 +850,7 @@ const PROCESOS = {
       const lotes = bd.lotes_insumos.filter((l) => l.id_insumo === ing.id_insumo && l.estado_lot === 'ACT' && Number(l.lot_qty_disponible) > 0)
         .sort((a, b) => String(a.lot_fecha_caducidad || '9999').localeCompare(String(b.lot_fecha_caducidad || '9999')));
       const disponible = lotes.reduce((s, l) => s + Number(l.lot_qty_disponible), 0);
-      if (disponible < falta) falla(`No hay suficiente "${buscar('insumos', { id_insumo: ing.id_insumo }).ins_descripcion}" (faltan ${redondear(falta - disponible)}).`);
+      if (disponible < falta) falla(faltaStock(buscar('insumos', { id_insumo: ing.id_insumo }), falta, disponible));
       for (const l of lotes) {
         if (falta <= 0) break;
         const usa = Math.min(falta, Number(l.lot_qty_disponible));
