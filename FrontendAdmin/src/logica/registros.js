@@ -208,6 +208,43 @@ export const OPCIONES_SEGUN = {
   'conversiones_um.id_um_origen': (v) => origenesDelInsumo(v.id_insumo),
 };
 
+/* Ajustes de un campo numérico según otros campos (clave: "tabla.columna").
+   Devuelven { clave, cargar() → { decimales?, ayuda? } }: por ejemplo, en
+   kilos se aceptan decimales y en cajas o botellas solo enteros. */
+export const AJUSTES_SEGUN = {
+  'insxoc.ixo_cantidad': (v) => cantidadSegun(v.id_um_compra, v.id_insumo, 'Cuánto vas a pedir'),
+  'insxrec.ixr_qty_recibida': (v) => cantidadSegun(v.id_um_compra, v.id_insumo, 'Cuánto llegó'),
+  'insxoc.ixo_valor': (v) => ({
+    clave: `${v.id_insumo}|${v.id_um_compra}`,
+    async cargar() {
+      const u = await unidadDe(v.id_um_compra, v.id_insumo);
+      return { ayuda: `Lo que cobra el proveedor por cada ${u ? u.nombre : 'unidad'}, en dólares. Ej.: 12.50` };
+    },
+  }),
+};
+
+/** Nombre y tipo de la unidad elegida (o de la unidad base del insumo si no se eligió). */
+async function unidadDe(idUm, idInsumo) {
+  let um = idUm ? String(idUm).trim() : '';
+  if (!um && idInsumo) um = String((await DF.api.obtener('insumos', { id_insumo: idInsumo })).fila.id_um_base).trim();
+  if (!um) return null;
+  const u = (await todas('unidades_medida')).filas.find((x) => String(x.id_unidad_medida).trim() === um);
+  return u ? { nombre: u.um_descripcion.toLowerCase(), entera: ['UNIDAD', 'EMPAQUE'].includes(u.um_tipo) } : null;
+}
+function cantidadSegun(idUm, idInsumo, texto) {
+  if (!idUm && !idInsumo) return { clave: '', cargar: async () => ({ ayuda: `${texto}. Elige primero el insumo.` }) };
+  return {
+    clave: `${idInsumo}|${idUm}`,
+    async cargar() {
+      const u = await unidadDe(idUm, idInsumo);
+      if (!u) return {};
+      return u.entera
+        ? { decimales: 0, ayuda: `${texto}, en ${plural(u.nombre)}. Solo números enteros, ej. 3.` }
+        : { decimales: 2, ayuda: `${texto}, en ${plural(u.nombre)}. Puede llevar decimales, ej. 2.5.` };
+    },
+  };
+}
+
 const OPUESTO = { MASA: 'VOLUMEN', VOLUMEN: 'MASA' };
 function origenesDelInsumo(idInsumo) {
   if (!idInsumo) return { clave: '', vacio: 'Elige primero el insumo', cargar: async () => [] };

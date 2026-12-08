@@ -52,7 +52,30 @@ function useOpcionesFk(p, alError, segun) {
   return estado;
 }
 
-export default function Campo({ p, valor, error, alCambiar, alSalir, alError, contenedor, segun }) {
+/** Ajuste que depende de otros campos ({ decimales, ayuda }); se recarga al cambiar su clave. */
+function useAjuste(ajuste) {
+  const [r, setR] = useState(null);
+  const clave = ajuste ? ajuste.clave : null;
+  useEffect(() => {
+    if (!ajuste) return undefined;
+    let vivo = true;
+    ajuste.cargar().then((x) => vivo && setR(x || {})).catch(() => vivo && setR({}));
+    return () => { vivo = false; };
+  }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
+  return ajuste ? r : null;
+}
+
+export default function Campo({ p: pBase, valor, error, alCambiar, alSalir, alError, contenedor, segun, ajuste }) {
+  const aj = useAjuste(ajuste);
+  const p = aj
+    ? { ...pBase, ayuda: aj.ayuda ?? pBase.ayuda, numero: pBase.numero && aj.decimales !== undefined ? { ...pBase.numero, decimales: aj.decimales } : pBase.numero }
+    : pBase;
+  // Si la unidad pasa a no admitir decimales (ej. de kilos a cajas), se recorta lo escrito.
+  useEffect(() => {
+    if (!p.numero || !valor) return;
+    const f = filtrarNumero(p, valor);
+    if (f !== valor) alCambiar(f, false);
+  }, [aj?.decimales]); // eslint-disable-line react-hooks/exhaustive-deps
   const base = useId();
   const id = base + '-' + p.n;
   const idAyuda = id + '-ayuda';

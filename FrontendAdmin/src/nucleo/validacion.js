@@ -188,19 +188,19 @@ DF.validarCampo = function (col, valor, opciones) {
 
   if (tipo === 'entero' || tipo === 'decimal') {
     const texto = String(valor).trim();
-    if (!/^-?\d+(\.\d+)?$/.test(texto)) return 'Escribe un número válido (usa punto para los decimales).';
+    if (!/^-?\d+(\.\d+)?$/.test(texto)) return 'Escribe solo números, por ejemplo 12 o 2.5.';
     const n = Number(texto);
     if (tipo === 'entero') {
-      if (!Number.isInteger(n)) return 'Debe ser un número entero.';
+      if (!Number.isInteger(n)) return 'Aquí va un número entero, sin decimales.';
       const lim = col.tipo === 'int2' ? 32767 : 2147483647;
       if (Math.abs(n) > lim) return 'El número es demasiado grande.';
     } else if (col.precision) {
       const [ent, dec = ''] = texto.replace('-', '').split('.');
-      if (dec.length > col.escala) return `Máximo ${col.escala} decimales.`;
-      if (ent.replace(/^0+/, '').length > col.precision - col.escala) return `Máximo ${col.precision - col.escala} dígitos enteros.`;
+      if (dec.length > col.escala) return col.escala === 0 ? 'Aquí va un número entero, sin decimales.' : `Usa como máximo ${col.escala} decimales.`;
+      if (ent.replace(/^0+/, '').length > col.precision - col.escala) return 'El número es demasiado grande.';
     }
-    if (r.min !== null && (r.minExcl ? n <= r.min : n < r.min)) return r.minExcl ? `Debe ser mayor que ${r.min}.` : `Debe ser ${r.min} o más.`;
-    if (r.max !== null && (r.maxExcl ? n >= r.max : n > r.max)) return r.maxExcl ? `Debe ser menor que ${r.max}.` : `Debe ser ${r.max} o menos.`;
+    if (r.min !== null && (r.minExcl ? n <= r.min : n < r.min)) return r.minExcl ? `Tiene que ser mayor que ${r.min}.` : `No puede ser menor que ${r.min}.`;
+    if (r.max !== null && (r.maxExcl ? n >= r.max : n > r.max)) return r.maxExcl ? `Tiene que ser menor que ${r.max}.` : `No puede pasar de ${r.max}.`;
     if (r.distinto !== null && n === r.distinto) return `No puede ser ${r.distinto}.`;
     return null;
   }

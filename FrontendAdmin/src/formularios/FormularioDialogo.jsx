@@ -13,7 +13,7 @@
           obligatorio  (no se puede cerrar: solo guardar o "Salir del sistema")
    ========================================================================= */
 import { useMemo, useRef, useState } from 'react';
-import { OPCIONES_SEGUN } from '../logica/registros.js';
+import { AJUSTES_SEGUN, OPCIONES_SEGUN } from '../logica/registros.js';
 import DF from '../nucleo/index.js';
 import Boton from '../componentes/Boton.jsx';
 import Dialogo from '../componentes/Dialogo.jsx';
@@ -168,6 +168,7 @@ export default function FormularioDialogo(op) {
               valor={valores[p.n]}
               error={errores[p.n]}
               segun={OPCIONES_SEGUN[`${p.def.tabla}.${p.n}`]?.(valores)}
+              ajuste={AJUSTES_SEGUN[`${p.def.tabla}.${p.n}`]?.(valores)}
               alCambiar={(crudo, validarYa) => cambiar(p.n, crudo, validarYa)}
               alSalir={() => salir(p.n)}
               alError={(e) => app.error(e, 'opciones')}

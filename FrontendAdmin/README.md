@@ -139,6 +139,10 @@ Estas listas dependientes se declaran en `OPCIONES_SEGUN` de `src/logica/registr
 Solo aceptan lo que la base admite: no entran letras, la coma se convierte en punto, no se pueden
 escribir más decimales ni más cifras enteras de las que permite la columna, y el signo menos solo
 entra donde se admiten negativos.
+Las cantidades se adaptan a la unidad: en kilos, libras o litros llevan decimales (2.5 kg); en
+unidades, cajas, botellas o paquetes solo enteros (3 cajas). La ayuda de cada campo lo dice en
+palabras simples ("Cuánto vas a pedir, en cajas. Solo números enteros, ej. 3.") y nombra la unidad
+también en el valor ("Lo que cobra el proveedor por cada caja"). Se declara en `AJUSTES_SEGUN`.
 
 ## Calidad
 

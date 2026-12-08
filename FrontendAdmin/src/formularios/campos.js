@@ -67,14 +67,8 @@ export function prepararCampo(def) {
     }
     if (control === 'hora') atributos.step = 300;
 
-    // Ayuda automática con el rango permitido o el formato.
-    if (!ayuda && (control === 'entero' || control === 'decimal')) {
-      const partes = [];
-      if (reglas.min !== null) partes.push(reglas.minExcl ? `mayor que ${reglas.min}` : `desde ${reglas.min}`);
-      if (reglas.max !== null) partes.push(reglas.maxExcl ? `menor que ${reglas.max}` : `hasta ${reglas.max}`);
-      if (control === 'decimal' && col.escala) partes.push(`hasta ${col.escala} decimales`);
-      if (partes.length) ayuda = 'Número ' + partes.join(', ') + '.';
-    }
+    // Ayuda automática, en palabras simples: rango, decimales y si es dinero.
+    if (!ayuda && (control === 'entero' || control === 'decimal')) ayuda = ayudaNumero(def.n, control, reglas, col);
     if (!ayuda && formato === 'celular') ayuda = '10 dígitos, empieza con 09.';
     if (!ayuda && formato === 'fijo') ayuda = '9 dígitos con el código de provincia. Ej.: 022345678.';
     if (!ayuda && formato === 'ruc_ced') ayuda = 'Cédula (10 dígitos) o RUC (13 dígitos).';
@@ -92,6 +86,20 @@ export function prepararCampo(def) {
       negativos: !(def.min >= 0) && (reglas.min === null || reglas.min === undefined || reglas.min < 0),
     } : null,
   };
+}
+
+/** Ayuda de un campo numérico: "Mayor que 0. Puede llevar decimales, ej. 2.5." */
+function ayudaNumero(n, control, r, col) {
+  const dinero = /(valor|precio|costo|sueldo|monto|total|subtotal)/.test(n);
+  const frases = [];
+  if (r.min !== null && r.min !== undefined && !(r.min === 0 && !r.minExcl)) frases.push(r.minExcl ? `Mayor que ${r.min}` : `Desde ${r.min}`);
+  if (r.max !== null && r.max !== undefined) frases.push(r.maxExcl ? `menor que ${r.max}` : `hasta ${r.max}`);
+  const rango = frases.length ? frases.join(' y ') + '.' : '';
+  let forma;
+  if (dinero) forma = 'En dólares, ej. 12.50.';
+  else if (control === 'entero' || col?.escala === 0) forma = 'Solo números enteros.';
+  else forma = 'Puede llevar decimales, ej. 2.5.';
+  return [rango && rango[0].toUpperCase() + rango.slice(1), forma].filter(Boolean).join(' ');
 }
 
 /** Lo que se escribe en un campo numérico: solo dígitos, un punto decimal
