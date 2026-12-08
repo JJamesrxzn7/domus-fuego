@@ -61,6 +61,14 @@ class AuthRepository {
           throw ErrorApi.conflicto('Esta persona ya tiene una cuenta. Si olvidaste la clave, pide al administrador que la restablezca.', { codigo: 'CUENTA_EXISTE', campo: 'cedula' });
         }
         // Activación: el usuario ya existía (con sus roles), solo faltaba la clave.
+        // Además de la cédula (un dato que otros pueden conocer) se exige el nombre
+        // de usuario que asignó el administrador: así nadie activa la cuenta de
+        // otra persona —y se queda con sus permisos— solo sabiendo su cédula.
+        if (String(usuario || '').trim().toLowerCase() !== String(cuenta.usr_username).trim().toLowerCase()) {
+          throw ErrorApi.solicitud('Tu cuenta ya fue creada por el administrador: escribe el nombre de usuario que te asignó.', {
+            codigo: 'VALIDACION', campo: 'usuario', errores: [{ campo: 'usuario', mensaje: 'Usa el nombre de usuario que te asignó el administrador.' }],
+          });
+        }
         await tx.$executeRaw`select sp_usuario_establecer_clave(${cuenta.usr_username}::varchar, ${clave}::varchar, false, ${cuenta.id_usuario}::char(10))`;
         return { usuario: cuenta.usr_username, nombre: emp.nombre, activada: true };
       }

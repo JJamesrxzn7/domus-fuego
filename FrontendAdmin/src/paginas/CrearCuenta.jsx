@@ -17,7 +17,7 @@ import MarcoIngreso from '../componentes/MarcoIngreso.jsx';
 
 const CAMPOS = [
   { n: 'cedula', etiqueta: 'Cédula', tipo: 'text', max: 20, auto: 'off', modo: 'numeric', ayuda: 'La misma con la que Talento humano te registró como empleado.' },
-  { n: 'usuario', etiqueta: 'Usuario', tipo: 'text', max: 50, auto: 'username', ayuda: 'De 3 a 50 caracteres: minúsculas, números, punto o guion. Ejemplo: maria.perez' },
+  { n: 'usuario', etiqueta: 'Usuario', tipo: 'text', max: 50, auto: 'username', ayuda: 'De 3 a 50 caracteres: minúsculas, números, punto o guion. Ejemplo: maria.perez. Si el administrador ya te creó la cuenta, usa el usuario que te asignó.' },
   { n: 'clave', etiqueta: 'Clave', tipo: 'password', max: 72, auto: 'new-password', ayuda: 'Al menos 8 caracteres, con mayúsculas, minúsculas y números.' },
   { n: 'confirmar', etiqueta: 'Repite la clave', tipo: 'password', max: 72, auto: 'new-password' },
 ];

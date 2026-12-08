@@ -45,13 +45,22 @@ class Database {
     return instancia || new Database();
   }
 
-  /** SSL hacia Supabase: con el certificado raíz si lo configuraste (recomendado). */
+  /**
+   * SSL hacia Supabase. Con DB_SSL_CA (el certificado raíz de Supabase, pegado
+   * tal cual "-----BEGIN CERTIFICATE-----…" o la ruta a su archivo .crt) además
+   * se VERIFICA que el servidor sea Supabase: sin eso el tráfico va cifrado,
+   * pero alguien en medio podría hacerse pasar por la base.
+   */
   static opcionesSSL() {
     if (!config.db.ssl) return false;
-    if (config.db.certificadoCA) {
-      return { ca: fs.readFileSync(config.db.certificadoCA, 'utf8'), rejectUnauthorized: true };
+    const ca = config.db.certificadoCA;
+    if (ca) {
+      const pem = ca.includes('BEGIN CERTIFICATE') ? ca.replace(/\\n/g, '\n') : fs.readFileSync(ca, 'utf8');
+      return { ca: pem, rejectUnauthorized: true };
     }
-    // Cifrado sí, pero sin verificar el certificado (Supabase usa una CA propia).
+    if (config.produccion) {
+      console.warn('[seguridad] DB_SSL_CA no está configurado: la conexión a la base va cifrada, pero sin verificar el certificado del servidor.');
+    }
     return { rejectUnauthorized: false };
   }
 
