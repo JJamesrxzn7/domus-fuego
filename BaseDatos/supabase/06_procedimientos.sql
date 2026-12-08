@@ -22,7 +22,11 @@ begin
     if not exists (select 1 from proveedores where id_proveedor = p_id_proveedor and estado_prv = 'ACT') then
         raise exception 'El proveedor % no existe o está inactivo.', p_id_proveedor;
     end if;
-    insert into compras (id_proveedor, oc_fechaentrega) values (p_id_proveedor, p_fechaentrega)
+    -- La entrega es un día del calendario: se toma la fecha tal como llegó (00:00 UTC = ese día).
+    if p_fechaentrega is not null and (p_fechaentrega at time zone 'UTC')::date < fn_hoy() then
+        raise exception 'La entrega esperada no puede ser antes de hoy.';
+    end if;
+    insert into compras (id_proveedor, oc_fechaentrega) values (p_id_proveedor, (p_fechaentrega at time zone 'UTC')::date)
     returning id_compra into v_id;
     return v_id;
 end;
