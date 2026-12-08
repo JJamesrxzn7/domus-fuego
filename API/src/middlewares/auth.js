@@ -3,7 +3,8 @@
    auth      → exige "Authorization: Bearer <token>" válido. Si falta o es
                inválido responde 401 y la cadena se detiene.
                También revisa en la base que la cuenta siga activa y que el
-               token sea posterior al último cambio de clave.
+               token sea posterior al último cambio de clave, y cierra la
+               sesión tras SESION_INACTIVIDAD_MIN minutos sin peticiones.
    permiso() → exige que el rol del usuario tenga el permiso (módulo +
                acción) en la base (fn_usuario_tiene_permiso). Si no, 403.
    ========================================================================= */
@@ -34,6 +35,9 @@ function auth(opciones = {}) {
       return next(ErrorApi.noAutenticado(vencido ? 'Tu sesión expiró. Vuelve a ingresar.' : 'El token no es válido.'));
     }
     if (tokens.estaRevocado(carga)) return next(ErrorApi.noAutenticado('La sesión fue cerrada. Vuelve a ingresar.'));
+    if (!tokens.registrarActividad(carga)) {
+      return next(ErrorApi.noAutenticado('Tu sesión se cerró por inactividad. Vuelve a ingresar.'));
+    }
 
     const cuenta = await AuthRepository.obtener().estadoCuenta(carga.sub);
     if (!cuenta || cuenta.estado_usr.trim() !== 'ACT') {

@@ -18,6 +18,7 @@ const ACCIONES = ACCIONES_BD;
 const ruta = (tabla) => '/' + tabla.replace(/_/g, '-');
 const leerSesion = () => DF.almacen.leer('sessionStorage', CLAVE_SESION);
 const token = () => leerSesion()?.token || null;
+let ultimaPeticion = 0; // ms de la última petición con token (para mantener viva la sesión)
 
 /* ------------------------------ PETICIONES ------------------------------ */
 function errorDesde(respuesta, estado) {
@@ -46,7 +47,10 @@ async function pedir(metodo, camino, { cuerpo, consulta, sinToken } = {}) {
   }
   const cabeceras = { Accept: 'application/json' };
   if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
-  if (!sinToken && token()) cabeceras.Authorization = `Bearer ${token()}`;
+  if (!sinToken && token()) {
+    cabeceras.Authorization = `Bearer ${token()}`;
+    ultimaPeticion = Date.now();
+  }
   let r;
   try {
     r = await fetch(url, { method: metodo, headers: cabeceras, body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined, cache: 'no-store' });
@@ -147,6 +151,16 @@ DF.api = {
   async sesion() {
     if (!token()) throw new DF.ErrorApi('Inicia sesión para continuar.', 'SESION');
     return (await cargarPerfil()).usuario;
+  },
+
+  /**
+   * La API cierra la sesión tras unos minutos sin peticiones. Si el usuario
+   * está trabajando (p. ej. llenando un formulario largo) pero no ha habido
+   * peticiones en un rato, avisa a la API que sigue activo.
+   */
+  async mantenerSesion() {
+    if (!token() || Date.now() - ultimaPeticion < 4 * 60 * 1000) return;
+    await cargarPerfil();
   },
 
   async cambiarClave(actual, nueva) {

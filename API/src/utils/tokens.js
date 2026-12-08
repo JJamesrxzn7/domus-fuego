@@ -6,6 +6,8 @@
      usuario. Si el servidor se reinicia se pierden, pero los tokens igual
      vencen (JWT_EXPIRA) y además cualquier cambio de clave invalida los
      tokens anteriores (se compara con usr_fechacambioclave).
+   - Inactividad: cada token recuerda su última petición; si pasan más de
+     SESION_INACTIVIDAD_MIN minutos (10 por defecto) sin usarlo, se revoca.
    ========================================================================= */
 'use strict';
 
@@ -15,6 +17,8 @@ const config = require('../config');
 
 const revocados = new Map();      // jti → vencimiento (ms)
 const revocadosDesde = new Map(); // id_usuario → instante (s) desde el que no valen sus tokens
+const actividad = new Map();      // jti → última petición (ms)
+const LIMITE_INACTIVIDAD = config.jwt.inactividadMin * 60 * 1000;
 
 function firmar(perfil) {
   return jwt.sign(
@@ -44,6 +48,23 @@ function estaRevocado(carga) {
   return desde !== undefined && emitido(carga) <= desde;
 }
 
+/**
+ * Registra una petición con el token. Devuelve false (y lo revoca) si estuvo
+ * más tiempo del permitido sin usarse. Tras un reinicio del servidor se
+ * cuenta desde la primera petición nueva.
+ */
+function registrarActividad(carga) {
+  const ahora = Date.now();
+  const ultima = actividad.get(carga.jti) ?? Math.max(emitido(carga), ahora - LIMITE_INACTIVIDAD + 1);
+  if (ahora - ultima > LIMITE_INACTIVIDAD) {
+    actividad.delete(carga.jti);
+    revocar(carga);
+    return false;
+  }
+  actividad.set(carga.jti, ahora);
+  return true;
+}
+
 /** Milisegundos en que se emitió el token. */
 function emitido(carga) {
   return Number.isFinite(carga.emitido) ? carga.emitido : carga.iat * 1000;
@@ -53,6 +74,7 @@ function emitido(carga) {
 setInterval(() => {
   const ahora = Date.now();
   for (const [jti, vence] of revocados) if (vence < ahora) revocados.delete(jti);
+  for (const [jti, ultima] of actividad) if (ahora - ultima > LIMITE_INACTIVIDAD) actividad.delete(jti);
 }, 10 * 60 * 1000).unref();
 
-module.exports = { firmar, verificar, revocar, revocarUsuario, estaRevocado, emitido };
+module.exports = { firmar, verificar, revocar, revocarUsuario, estaRevocado, registrarActividad, emitido };

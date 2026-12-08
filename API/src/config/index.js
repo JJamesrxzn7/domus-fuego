@@ -42,6 +42,8 @@ const config = {
   jwt: {
     secreto: process.env.JWT_SECRET || '',
     expira: process.env.JWT_EXPIRA || '8h',
+    // Minutos sin ninguna petición tras los que la sesión se cierra.
+    inactividadMin: Number(process.env.SESION_INACTIVIDAD_MIN) > 0 ? Number(process.env.SESION_INACTIVIDAD_MIN) : 10,
     emisor: 'domus-fuego-api',
   },
 

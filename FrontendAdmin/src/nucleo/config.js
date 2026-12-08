@@ -30,6 +30,9 @@ const CONFIG = Object.freeze({
     ]),
   }),
   porPagina: 25,
+  // Minutos sin tocar el sistema tras los que se cierra la sesión.
+  // Debe coincidir con SESION_INACTIVIDAD_MIN de la API.
+  inactividadMin: 10,
 });
 
 export default CONFIG;

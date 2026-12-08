@@ -17,6 +17,7 @@ import { DESTINO } from '../contexto/Sesion.jsx';
 const MOTIVOS = {
   expirada: ['Tu sesión terminó por seguridad. Ingresa nuevamente para continuar donde estabas.', 'aviso'],
   salida: ['Cerraste tu sesión correctamente.', 'info'],
+  inactividad: ['Tu sesión se cerró tras unos minutos sin actividad. Ingresa nuevamente para continuar donde estabas.', 'aviso'],
 };
 
 function Ocupado({ texto }) {

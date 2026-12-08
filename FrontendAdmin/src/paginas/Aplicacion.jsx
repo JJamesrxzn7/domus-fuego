@@ -6,10 +6,11 @@
    3. Dibuja el menú lateral, la barra (migas y menú de usuario) y la
       página de la ruta actual (<Outlet />).
    Al navegar: cierra diálogos y el menú móvil. Atajo "/" para buscar.
+   Inactividad: sin tocar el sistema CONFIG.inactividadMin minutos → sale.
    ========================================================================= */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
-import DF from '../nucleo/index.js';
+import DF, { CONFIG } from '../nucleo/index.js';
 import Boton from '../componentes/Boton.jsx';
 import Icono, { recurso } from '../componentes/Icono.jsx';
 import MenuLateral from '../componentes/MenuLateral.jsx';
@@ -121,6 +122,38 @@ export default function Aplicacion() {
     cerrarTodos();
     setMenuAbierto(false);
   }, [ubicacion.pathname, ubicacion.search, cerrarTodos]);
+
+  /* ---------- Cierre por inactividad ---------- */
+  // Cualquier clic, tecla, desplazamiento o toque cuenta como actividad y
+  // mantiene viva la sesión en la API. Sin actividad en el tiempo fijado, se
+  // cierra la sesión para no dejar datos a la vista en un equipo compartido.
+  useEffect(() => {
+    if (sesion.fase !== 'lista' && sesion.fase !== 'cambio') return undefined;
+    const limite = CONFIG.inactividadMin * 60 * 1000;
+    let ultimoUso = Date.now();
+    let cerrando = false;
+    const alUsar = () => {
+      ultimoUso = Date.now();
+      DF.api.mantenerSesion?.().catch((e) => appRef.current.error(e, 'mantener sesión'));
+    };
+    const revisar = async () => {
+      if (cerrando || Date.now() - ultimoUso < limite) return;
+      cerrando = true;
+      recordarDestino();
+      cerrarTodos();
+      try { await DF.api.logout(); } catch { /* se sale igual */ }
+      navegar('/ingresar?motivo=inactividad', { replace: true });
+    };
+    const eventos = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    eventos.forEach((ev) => document.addEventListener(ev, alUsar, { passive: true }));
+    const reloj = setInterval(revisar, 15 * 1000);
+    document.addEventListener('visibilitychange', revisar);
+    return () => {
+      eventos.forEach((ev) => document.removeEventListener(ev, alUsar));
+      clearInterval(reloj);
+      document.removeEventListener('visibilitychange', revisar);
+    };
+  }, [sesion.fase, navegar, cerrarTodos]);
 
   /* ---------- Atajo "/" para enfocar el buscador ---------- */
   useEffect(() => {
