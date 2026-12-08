@@ -31,7 +31,7 @@ module.exports = new Modelo({
     id_compra: { tipo: 'char', largo: 10, requerido: true, defecto: true, generado: true, pk: true },
     id_proveedor: { tipo: 'char', largo: 10, requerido: true, fk: { tabla: 'proveedores', columna: 'id_proveedor' } },
     oc_fecha: { tipo: 'fechahora', requerido: true, defecto: true },
-    oc_fechaentrega: { tipo: 'fechahora' },
+    oc_fechaentrega: { tipo: 'fecha' },
     oc_subtotal: { tipo: 'decimal', precision: 10, escala: 2, requerido: true, defecto: true },
     oc_iva: { tipo: 'decimal', precision: 10, escala: 2, requerido: true, defecto: true },
     oc_total: { tipo: 'decimal', precision: 10, escala: 2, requerido: true, defecto: true },
@@ -44,7 +44,7 @@ module.exports = new Modelo({
       descripcion: 'Crea una orden de compra abierta (sp_compra_crear).',
       parametros: {
         id_proveedor: { tipo: 'char', largo: 10, requerido: true },
-        oc_fechaentrega: { tipo: 'fecha' }, // solo el día (AAAA-MM-DD): se guarda a las 00:00 UTC
+        oc_fechaentrega: { tipo: 'fecha' }, // solo el día (AAAA-MM-DD); la columna es date (parche 18)
       },
       mensaje: 'Orden de compra creada. Agrega los insumos.',
     },

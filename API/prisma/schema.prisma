@@ -394,7 +394,7 @@ model compras {
   id_compra String @db.Char(10) @id @default(dbgenerated("fn_generar_id('OC'::text, 'seq_compras'::text)"))
   id_proveedor String @db.Char(10)
   oc_fecha DateTime @db.Timestamptz(6) @default(now())
-  oc_fechaentrega DateTime? @db.Timestamptz(6)
+  oc_fechaentrega DateTime? @db.Date
   oc_subtotal Decimal @db.Decimal(10, 2) @default(0)
   oc_iva Decimal @db.Decimal(10, 2) @default(0)
   oc_total Decimal @db.Decimal(10, 2) @default(0)
