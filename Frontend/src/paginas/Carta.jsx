@@ -27,6 +27,9 @@ const FOTOS = {
   'moscow mule': 'moscow-mule', mojito: 'mojito', 'cuba libre': 'cuba-libre', margarita: 'margarita',
   paloma: 'paloma', 'tom collins': 'tom-collins', 'whisky sour': 'whisky-sour',
   'sangría (copa)': 'sangria', 'jarra de sangría': 'sangria',
+  'nachos cheese': 'nachos-cheese', 'nachos tex-mex': 'nachos-texmex', 'tinto de verano': 'tinto-verano',
+  'vodka tonic': 'vodka-tonic', 'destornillador (screwdriver)': 'destornillador', 'gin tonic': 'gin-tonic', 'gin fizz': 'gin-fizz',
+  highball: 'highball', 'whisky americano': 'whisky', padrino: 'padrino', 'tequila sunrise': 'tequila-sunrise', 'piña colada': 'pina-colada',
 };
 const fotoDe = (p) => {
   if (p.imagen_url && /^(https:\/\/|\/?img\/)/.test(p.imagen_url)) return p.imagen_url.startsWith('https://') ? p.imagen_url : recurso(p.imagen_url.replace(/^\//, ''));

@@ -23,11 +23,26 @@ const FOTOS = {
   'jugo de maracuyá': 'jugo-maracuya', 'pilsener litro': 'pilsener', '3 pilsener de litro': 'pilsener', 'club litro': 'club', '3 club de litro': 'club',
   'moscow mule': 'moscow-mule', mojito: 'mojito', 'cuba libre': 'cuba-libre', margarita: 'margarita', paloma: 'paloma', 'tom collins': 'tom-collins',
   'whisky sour': 'whisky-sour', 'sangría (copa)': 'sangria', 'jarra de sangría': 'sangria',
+  'nachos cheese': 'nachos-cheese', 'nachos tex-mex': 'nachos-texmex', 'tinto de verano': 'tinto-verano',
+  'vodka tonic': 'vodka-tonic', 'destornillador (screwdriver)': 'destornillador', 'gin tonic': 'gin-tonic', 'gin fizz': 'gin-fizz',
+  highball: 'highball', 'whisky americano': 'whisky', padrino: 'padrino', 'tequila sunrise': 'tequila-sunrise', 'piña colada': 'pina-colada',
 };
+/* Sin foto propia no se inventa una (un vino no puede salir con un corte de carne):
+   se muestra un recuadro con el ícono de cocina o de bebida. */
 export function foto(p) {
   if (p.pro_imagen_url && /^https:\/\//.test(p.pro_imagen_url)) return p.pro_imagen_url;
   const f = FOTOS[String(p.pro_descripcion || '').toLowerCase()];
-  return recurso(f ? `img/menu/${f}.webp` : 'img/marca/corte-humo.webp');
+  return f ? recurso(`img/menu/${f}.webp`) : null;
+}
+function FotoProducto({ p }) {
+  const [rota, setRota] = useState(false);
+  const src = foto(p);
+  if (src && !rota) return <img src={src} alt="" loading="lazy" width={160} height={120} onError={() => setRota(true)} />;
+  return (
+    <span className="producto-boton__sin-foto" aria-hidden="true">
+      <Icono nombre={p.pro_area_preparacion === 'COC' ? 'utensils' : 'glass-water'} />
+    </span>
+  );
 }
 
 function AgregarProducto({ app, nombre, factura, catalogo, cerrar }) {
@@ -176,7 +191,7 @@ function AgregarProducto({ app, nombre, factura, catalogo, cerrar }) {
         {lista.map((p) => (
           <li key={p.id_producto}>
             <button type="button" className="producto-boton" aria-pressed={producto?.id_producto === p.id_producto} onClick={() => elegir(p)}>
-              <img src={foto(p)} alt="" loading="lazy" width={160} height={120} />
+              <FotoProducto p={p} />
               <strong>{p.pro_descripcion}</strong>
               <span>{DF.moneda(p.pro_precio_venta)}</span>
             </button>

@@ -390,6 +390,8 @@ dialog.dialogo::backdrop { background: rgb(13 11 10 / 0.6); }
 .producto-boton:hover { border-color: var(--borde-fuerte); }
 .producto-boton[aria-pressed='true'] { border: 2px solid var(--rojo); background: var(--rojo-suave); }
 .producto-boton img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--superficie-2); }
+.producto-boton__sin-foto { width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center; border-radius: 6px; background: var(--superficie-2); color: var(--tinta-suave); }
+.producto-boton__sin-foto svg { width: 2rem; height: 2rem; }
 .producto-boton strong { font-size: 0.85rem; line-height: 1.25; }
 .producto-boton span { font-size: 0.85rem; color: var(--rojo); font-weight: 700; }
 .contador-cantidad { display: inline-flex; align-items: center; gap: 0.5rem; }
