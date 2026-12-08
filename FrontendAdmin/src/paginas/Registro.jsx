@@ -145,29 +145,38 @@ function ContenidoRegistro({ t, id, mod }) {
       <section className="tarjeta" aria-label="Datos del registro">
         {(procesos.length > 0 || editar || borrable) && (
           <div className="barra-proceso" role="toolbar" aria-label="Acciones del registro">
-            <p className="barra-proceso__texto"><Icono nombre="info" />{textoEstado(t, fila)}</p>
-            {editar && <Boton texto="Editar" icono="pencil" alClic={() => { abrirRegistro(app, t, { fila, etiquetas, alGuardar: recargar }); }} />}
-            {procesos.map(([n, a]) => {
-              const motivo = motivoDe(a);
-              return (
+            {/* Estado del documento y, debajo, por qué un botón está desactivado: todo con el mismo espaciado. */}
+            <div className="barra-proceso__info">
+              <p className="barra-proceso__texto"><Icono nombre="info" />{textoEstado(t, fila)}</p>
+              {procesos.map(([n, a]) => {
+                const motivo = motivoDe(a);
+                return motivo ? (
+                  <p key={'m-' + n} id={'motivo-' + n} className="barra-proceso__motivo">
+                    <Icono nombre="circle-alert" /><span><strong>{unaLinea(a)?.texto || a.texto}:</strong> {motivo}</span>
+                  </p>
+                ) : null;
+              })}
+            </div>
+            <div className="barra-proceso__botones">
+              {editar && <Boton texto="Editar" icono="pencil" alClic={() => { abrirRegistro(app, t, { fila, etiquetas, alGuardar: recargar }); }} />}
+              {procesos.map(([n, a]) => {
+                const motivo = motivoDe(a);
+                return (
+                  <Boton
+                    key={n} texto={unaLinea(a)?.texto || a.texto} icono={a.icono} tono={a.tono} alClic={() => ejecutar(n)}
+                    deshabilitado={Boolean(motivo)} aria-describedby={motivo ? 'motivo-' + n : undefined}
+                  />
+                );
+              })}
+              {borrable && (
                 <Boton
-                  key={n} texto={unaLinea(a)?.texto || a.texto} icono={a.icono} tono={a.tono} alClic={() => ejecutar(n)}
-                  deshabilitado={Boolean(motivo)} aria-describedby={motivo ? 'motivo-' + n : undefined}
+                  texto={m.d === 'fis' ? 'Eliminar' : 'Inactivar'}
+                  icono={m.d === 'fis' ? 'trash-2' : 'ban'}
+                  tono="peligro"
+                  alClic={() => { borrarRegistro(app, t, fila, () => (m.d === 'fis' ? app.ir(rutaLista(t)) : recargar())); }}
                 />
-              );
-            })}
-            {procesos.map(([n, a]) => {
-              const motivo = motivoDe(a);
-              return motivo ? <p key={'m-' + n} id={'motivo-' + n} className="barra-proceso__motivo"><Icono nombre="circle-alert" />{motivo}</p> : null;
-            })}
-            {borrable && (
-              <Boton
-                texto={m.d === 'fis' ? 'Eliminar' : 'Inactivar'}
-                icono={m.d === 'fis' ? 'trash-2' : 'ban'}
-                tono="peligro"
-                alClic={() => { borrarRegistro(app, t, fila, () => (m.d === 'fis' ? app.ir(rutaLista(t)) : recargar())); }}
-              />
-            )}
+              )}
+            </div>
           </div>
         )}
         <div className="tarjeta__cuerpo">
