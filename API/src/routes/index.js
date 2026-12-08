@@ -1,7 +1,7 @@
 /* =========================================================================
    ENRUTADOR PRINCIPAL /api
-   - Públicas: GET /api (catálogo), GET /api/salud, /api/auth/login, /api/auth/registro.
-   - GET /api/tablero: indicadores del día (con sesión).
+   - Públicas: GET /api/salud, /api/auth/login, /api/auth/registro.
+   - GET /api (catálogo) y GET /api/tablero: con sesión.
    - Las 53 tablas: cada router pasa primero por el eslabón auth.
    ========================================================================= */
 'use strict';
@@ -90,8 +90,9 @@ router.get('/salud', async (req, res) => {
   }
 });
 
-/** Catálogo de recursos: rutas, métodos y procesos disponibles. */
-router.get('/', (req, res) => {
+/** Catálogo de recursos: rutas, métodos y procesos disponibles. Solo con sesión:
+    el mapa completo de la API no debe estar a la vista de cualquiera (OWASP A02). */
+router.get('/', mw.auth(), (req, res) => {
   const recursos = Object.values(modelos).map((m) => ({
     ruta: `/api/${m.ruta}`,
     tabla: m.tabla,

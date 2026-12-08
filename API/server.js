@@ -45,3 +45,15 @@ async function apagar(senal) {
 }
 process.on('SIGTERM', () => apagar('SIGTERM'));
 process.on('SIGINT', () => apagar('SIGINT'));
+
+// Errores que escaparon a todo manejador (OWASP A10): se registran sin datos
+// del usuario. Una promesa rechazada sin capturar solo se registra; una
+// excepción no capturada deja el proceso en un estado desconocido, así que se
+// cierra de forma ordenada y Render lo vuelve a levantar.
+process.on('unhandledRejection', (motivo) => {
+  console.error(`[${new Date().toISOString()}] Promesa rechazada sin manejar:`, motivo instanceof Error ? motivo.stack : motivo);
+});
+process.on('uncaughtException', (error) => {
+  console.error(`[${new Date().toISOString()}] Excepción no capturada:`, error.stack || error);
+  apagar('uncaughtException');
+});

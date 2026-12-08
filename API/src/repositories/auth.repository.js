@@ -117,6 +117,18 @@ class AuthRepository {
     return Boolean(fila?.ok);
   }
 
+  /** ¿Tiene al menos un permiso activo (en cualquier módulo)? Una cuenta recién registrada no tiene ninguno. */
+  async tieneAlgunPermiso(idUsuario) {
+    const [fila] = await this.db.prisma.$queryRaw`
+      select exists (
+        select 1 from usuariosxroles uxr
+          join roles r on r.id_rol = uxr.id_rol and r.estado_rol = 'ACT'
+          join rolesxpermisos rxp on rxp.id_rol = r.id_rol and rxp.estado_rxp = 'ACT'
+          join permisos p on p.id_permiso = rxp.id_permiso and p.estado_prm = 'ACT'
+         where uxr.id_usuario = ${idUsuario}::char(10) and uxr.estado_uxr = 'ACT') as ok`;
+    return Boolean(fila?.ok);
+  }
+
   /** Lista de permisos { MODULO: [ACCIONES] } para que el frontend arme su menú. */
   async permisos(idUsuario) {
     const filas = await this.db.prisma.$queryRaw`

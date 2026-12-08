@@ -27,5 +27,8 @@
   "private": true,
   "engines": {
     "node": ">=20.19"
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }

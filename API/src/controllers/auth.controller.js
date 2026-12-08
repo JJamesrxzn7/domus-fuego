@@ -31,13 +31,15 @@ const authController = {
   async login(req, res) {
     const r = await repo.login(req.body.usuario, req.body.clave, req.ip);
     if (!r || !r.ok) {
-      // 401 con los intentos que quedan antes del bloqueo (si la base los informa).
+      // Siempre la MISMA respuesta (OWASP A07): si dijera "bloqueado", "inactivo"
+      // o "te quedan N intentos" solo cuando el usuario existe, cualquiera podría
+      // averiguar qué nombres de usuario son reales. El motivo exacto queda en la
+      // bitácora de la base (sp_login) para el administrador.
       return res.status(401).json({
         ok: false,
         error: {
           codigo: 'CREDENCIALES',
-          mensaje: r?.mensaje || 'Usuario o clave incorrectos.',
-          ...(Number.isInteger(r?.intentos_restantes) ? { intentos_restantes: r.intentos_restantes } : {}),
+          mensaje: 'Usuario o clave incorrectos. Tras 5 intentos fallidos la cuenta se bloquea: si no puedes entrar, pide al administrador que la revise.',
         },
       });
     }

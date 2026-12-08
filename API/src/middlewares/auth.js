@@ -64,7 +64,12 @@ function permiso(modulo, accion) {
   return async function exigirPermiso(req, res, next) {
     // Siempre se consulta la base (no el token): si a alguien le quitan un
     // rol, pierde el permiso de inmediato. ADMINISTRADOR pasa cualquier permiso.
-    if (!accion) return next();
+    // Sin acción concreta (listas para los selectores): basta con tener algún
+    // permiso. Una cuenta sin roles (recién registrada) no ve nombres de nadie.
+    if (!accion) {
+      if (req.usuario.admin || await AuthRepository.obtener().tieneAlgunPermiso(req.usuario.id)) return next();
+      return next(ErrorApi.prohibido('Tu cuenta todavía no tiene un rol asignado. Pide al administrador que te asigne uno.'));
+    }
     const ok = await AuthRepository.obtener().tienePermiso(req.usuario.id, modulo, accion);
     if (!ok) return next(ErrorApi.prohibido(`No tienes permiso para ${accion.toLowerCase().replace('_', ' ')} en ${modulo.toLowerCase().replace('_', ' ')}.`));
     return next();
