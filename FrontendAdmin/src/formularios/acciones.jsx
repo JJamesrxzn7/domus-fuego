@@ -111,6 +111,12 @@ export async function ejecutarAccion(app, nombre, ctx = {}) {
   if (def.especial) return ESPECIALES[def.especial](app, nombre, ctx, terminar);
 
   if (def.campos) {
+    // obligatorioSi: campos que se exigen según el caso. prueba(ctx) → promesa de booleano (¿aplica a
+    // este registro?), cuando(datos) → ¿se exige con lo escrito? (sin cuando, siempre), ayuda, mensaje.
+    const exigidos = new Set();
+    for (const f of def.campos) {
+      if (f.obligatorioSi && await f.obligatorioSi.prueba(ctx).catch(() => false)) exigidos.add(f.n);
+    }
     const defs = def.campos.map((f) => {
       const col = f.de ? DF.columna(f.de, f.n) : colVirtual(f);
       const control = { opciones: 'opciones', clave: 'clave', date: 'fecha', numeric: 'decimal' }[f.tipo] || null;
@@ -122,9 +128,10 @@ export async function ejecutarAccion(app, nombre, ctx = {}) {
       // Con valor por defecto precargado también es obligatorio (no se puede dejar vacío).
       const obligatorio = f.opcional ? false : f.obligatorio ?? Boolean(col && f.de && col.obligatorio && DF.tipoControl(col) !== 'bool' && (!col.por_defecto || valor !== null));
       return {
-        n: f.n, col, tabla: f.de, etiqueta: f.etiqueta, ayuda: f.ayuda, opciones: f.opciones, control, futuro: f.futuro, filtro: f.filtro,
+        n: f.n, col, tabla: f.de, etiqueta: f.etiqueta, ayuda: exigidos.has(f.n) ? f.obligatorioSi.ayuda : f.ayuda, opciones: f.opciones, control, futuro: f.futuro, filtro: f.filtro,
         soloDe: typeof f.soloDe === 'function' ? f.soloDe(ctx.doc || {}) : f.soloDe,
-        obligatorio: f.n === 'ixr_qty_recibida' ? true : obligatorio, valor, min: f.min,
+        obligatorio: f.n === 'ixr_qty_recibida' || (exigidos.has(f.n) && !f.obligatorioSi.cuando) ? true : obligatorio, valor,
+        marcado: exigidos.has(f.n), // lleva el asterisco aunque se exija solo en algunos casos min: f.min,
         soloLectura: f.fijo, textoValor: f.fijo ? (ctx.etiquetasLinea?.[f.n]?.[String(valor).trim()] || String(valor ?? '')) : null,
         comoSelect: f.tipo === 'opciones' && Object.keys(f.opciones || {}).length > 4, generar: f.tipo === 'clave',
       };
@@ -138,12 +145,16 @@ export async function ejecutarAccion(app, nombre, ctx = {}) {
       iconoGuardar: ctx.iconoGuardar || def.icono,
       tonoGuardar: ctx.tonoGuardar || (def.tono === 'peligro' ? 'primario' : def.tono || 'primario'),
       validarExtra(datos) {
+        const err = {};
+        for (const f of def.campos) {
+          const c = exigidos.has(f.n) && f.obligatorioSi.cuando;
+          if (c && c(datos) && (datos[f.n] === null || datos[f.n] === undefined || datos[f.n] === '')) err[f.n] = f.obligatorioSi.mensaje;
+        }
         const t = def.linea || def.porLinea;
-        if (!t || !DF.reglasTabla[t]) return {};
+        if (!t || !DF.reglasTabla[t]) return err;
         const fila = { ...(ctx.linea || {}), ...datos };
         for (const [k, v] of Object.entries(fila)) { const c = DF.columna(t, k); if (c) fila[k] = DF.normalizar(c, v); }
         if (t === 'ctaxasi') { fila.cxa_debe = fila.cxa_debe ?? 0; fila.cxa_haber = fila.cxa_haber ?? 0; }
-        const err = {};
         for (const r of DF.reglasTabla[t]) if (r.campo in datos && !r.prueba(fila)) err[r.campo] = r.mensaje;
         return err;
       },

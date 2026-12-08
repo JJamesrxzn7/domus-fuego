@@ -9,11 +9,14 @@ import DF from './index.js';
 
 /* Columnas que son cantidades o costos en la unidad base de un insumo.
    'fila' = la fila trae id_um_base (tabla insumos); 'insumo' = se busca
-   la unidad del id_insumo de la fila. */
+   la unidad del id_insumo de la fila; 'compra' = id_um_compra de la fila
+   (si está vacía, la unidad base del insumo). */
 const CANTIDADES = {
   rec_cantidad: 'insumo', mxi_cantidad: 'insumo', rsu_cantidad: 'insumo', lot_qty_inicial: 'insumo',
   lot_qty_disponible: 'insumo', mov_cantidad: 'insumo', ixa_cantidad: 'insumo', prd_cantidad: 'insumo',
-  ixr_cantidad: 'insumo', ixr_qty_recibida: 'insumo', ins_stock_actual: 'fila', ins_stock_minimo: 'fila',
+  ins_stock_actual: 'fila', ins_stock_minimo: 'fila',
+  // Pedidos y recepciones van en la unidad de compra de la línea (kg, cajas…), no en la base.
+  ixo_cantidad: 'compra', ixr_cantidad: 'compra', ixr_qty_recibida: 'compra',
 };
 const COSTOS = { ins_costo_promedio: 'fila', lot_costo_unitario: 'insumo', mov_costo_unitario: 'insumo' };
 /** Columnas de desperdicio y la cantidad a la que se aplican. */
@@ -62,16 +65,25 @@ function unidadDe(n, fila, m) {
   const fuente = CANTIDADES[n] || COSTOS[n] || (DESPERDICIO[n] && 'insumo');
   if (!fila) return null;
   if (fuente === 'fila') return fila.id_um_base ? String(fila.id_um_base).trim() : null;
+  if (fuente === 'compra' && fila.id_um_compra) return String(fila.id_um_compra).trim();
   return m && fila.id_insumo ? m[String(fila.id_insumo).trim()] || null : null;
 }
 
-/** 40 g · 1,5 kg · 60 ml · 10 L · 12 unid. */
+/** Unidades de compra: abreviatura, o [singular, plural]. */
+const UNIDADES_COMPRA = {
+  KG: ['kg'], LB: ['lb'], LT: ['L'], GAL: ['galón', 'galones'],
+  BOT: ['botella', 'botellas'], CAJ: ['caja', 'cajas'], PAQ: ['paquete', 'paquetes'],
+};
+
+/** 40 g · 1,5 kg · 60 ml · 10 L · 12 unid. · 2,5 kg · 3 cajas */
 export function textoCantidad(v, um) {
   const x = Number(v);
   if (!Number.isFinite(x)) return '—';
   if (um === 'GR') return Math.abs(x) >= 1000 ? `${DF.numero(x / 1000, 2)} kg` : `${DF.numero(x, 1)} g`;
   if (um === 'ML') return Math.abs(x) >= 1000 ? `${DF.numero(x / 1000, 2)} L` : `${DF.numero(x, 1)} ml`;
   if (um === 'UNI') return `${DF.numero(x, 2)} unid.`;
+  const n = UNIDADES_COMPRA[um];
+  if (n) return `${DF.numero(x, 2)} ${Math.abs(x) === 1 || n.length === 1 ? n[0] : n[1]}`;
   return um ? `${DF.numero(x, 2)} ${um.toLowerCase()}` : DF.numero(x);
 }
 

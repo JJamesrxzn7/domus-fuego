@@ -290,6 +290,9 @@ DF.reglasTabla = {
    también lo rechaza; esto evita presionar algo que va a fallar). */
 const mayorQueCero = (v) => Number(v) > 0;
 const porEnviar = (l) => String(l.estado_pxf).trim() === 'ABI';
+// La caducidad se exige solo si el insumo de la línea es perecedero.
+const esPerecedero = async (ctx) => Boolean(ctx.linea?.id_insumo)
+  && (await DF.api.obtener('insumos', { id_insumo: ctx.linea.id_insumo })).fila?.ins_es_perecedero === true;
 // Un insumo de la recepción está registrado si llegó algo o si se anotó por qué no llegó.
 const registrada = (l) => Number(l.ixr_qty_recibida) > 0 || String(l.ixr_motivo ?? '').trim() !== '';
 const faltan = (n) => `Falta registrar lo recibido de ${n} insumo${n === 1 ? '' : 's'} (los que siguen en 0 sin motivo). Si algo no llegó, regístralo con 0 y el motivo.`;
@@ -299,7 +302,7 @@ DF.accionesUI = {
   compra_agregar_insumo: { tabla: 'compras', texto: 'Agregar insumo', icono: 'plus', en: ['ABI'], linea: 'insxoc', campos: [{ n: 'id_insumo', de: 'insxoc', soloDe: (oc) => ({ t: 'insxprv', col: 'id_insumo', filtros: { id_proveedor: oc.id_proveedor } }), ayuda: 'Solo los insumos que ofrece el proveedor de esta orden.' }, { n: 'ixo_cantidad', de: 'insxoc' }, { n: 'id_um_compra', de: 'insxoc', opcional: true, ayuda: 'Solo las unidades en que se compra este insumo. Vacía = su unidad base.' }, { n: 'ixo_valor', de: 'insxoc' }] },
   compra_aprobar: { tabla: 'compras', texto: 'Aprobar', icono: 'check', tono: 'exito', en: ['ABI'], requiere: [[(f) => mayorQueCero(f.oc_total), 'Para aprobar, agrega al menos un insumo con su valor.']], confirmar: 'Se generará la recepción para bodega y el asiento contable. La orden ya no podrá modificarse.' },
   compra_anular: { tabla: 'compras', texto: 'Anular', icono: 'ban', tono: 'peligro', en: ['ABI'], confirmar: 'La orden quedará anulada y no podrá usarse.' },
-  recepcion_registrar_linea: { tabla: 'recepciones', texto: 'Registrar lo recibido', icono: 'package-check', en: ['PEN'], porLinea: 'insxrec', soloSiVarias: true, campos: [{ n: 'id_insumo', de: 'insxrec', fijo: true }, { n: 'id_um_compra', de: 'insxrec', fijo: true }, { n: 'ixr_qty_recibida', de: 'insxrec' }, { n: 'ixr_lote_proveedor', de: 'insxrec' }, { n: 'ixr_fecha_caducidad', de: 'insxrec', futuro: true }, { n: 'ixr_motivo', de: 'insxrec' }] },
+  recepcion_registrar_linea: { tabla: 'recepciones', texto: 'Registrar lo recibido', icono: 'package-check', en: ['PEN'], porLinea: 'insxrec', soloSiVarias: true, campos: [{ n: 'id_insumo', de: 'insxrec', fijo: true }, { n: 'id_um_compra', de: 'insxrec', fijo: true }, { n: 'ixr_qty_recibida', de: 'insxrec' }, { n: 'ixr_lote_proveedor', de: 'insxrec' }, { n: 'ixr_fecha_caducidad', de: 'insxrec', futuro: true, obligatorioSi: { prueba: esPerecedero, cuando: (d) => Number(d.ixr_qty_recibida) > 0, ayuda: 'Obligatoria si llegó algo: este insumo es perecedero.', mensaje: 'Indica la caducidad: este insumo es perecedero.' } }, { n: 'ixr_motivo', de: 'insxrec' }] },
   recepcion_recibir: { tabla: 'recepciones', texto: 'Confirmar recepción', icono: 'package-check', tono: 'exito', en: ['PEN'], lineas: 'insxrec',
     // Con un solo insumo no hace falta registrarlo aparte: el botón abre su formulario y confirma al guardar.
     unaLinea: { accion: 'recepcion_registrar_linea', texto: 'Recibir y confirmar', nota: 'Al guardar, lo recibido ingresa a bodega como lote nuevo y la recepción queda confirmada.' },

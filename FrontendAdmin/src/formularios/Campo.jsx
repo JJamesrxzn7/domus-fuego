@@ -114,7 +114,7 @@ export default function Campo({ p: pBase, valor, error, alCambiar, alSalir, alEr
         aria-describedby={describe}
         ref={contenedor}
       >
-        <legend id={id + '-lg'}>{p.etiqueta} <Marca obligatorio={p.obligatorio} /></legend>
+        <legend id={id + '-lg'}>{p.etiqueta} <Marca obligatorio={p.obligatorio || p.def?.marcado} /></legend>
         <div className="segmentado" role="radiogroup" aria-labelledby={id + '-lg'} aria-invalid={invalido}>
           {p.opciones.map((o) => (
             <label key={o.v}>
@@ -160,7 +160,7 @@ export default function Campo({ p: pBase, valor, error, alCambiar, alSalir, alEr
 
   const etiqueta = (
     <label htmlFor={id}>
-      {p.etiqueta} <Marca obligatorio={p.obligatorio} />
+      {p.etiqueta} <Marca obligatorio={p.obligatorio || p.def?.marcado} />
     </label>
   );
 
