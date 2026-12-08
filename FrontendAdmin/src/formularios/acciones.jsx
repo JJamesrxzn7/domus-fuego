@@ -129,13 +129,14 @@ export async function ejecutarAccion(app, nombre, ctx = {}) {
         comoSelect: f.tipo === 'opciones' && Object.keys(f.opciones || {}).length > 4, generar: f.tipo === 'clave',
       };
     });
+    const descripcion = nombreDoc ? `${mayus(singular)} ${nombreDoc}` : DF.tablas[def.tabla].d;
     return abrirFormulario(app, {
-      titulo: def.texto,
-      descripcion: nombreDoc ? `${mayus(singular)} ${nombreDoc}` : DF.tablas[def.tabla].d,
+      titulo: ctx.titulo || def.texto,
+      descripcion: ctx.nota ? `${descripcion}. ${ctx.nota}` : descripcion,
       campos: defs,
-      textoGuardar: def.crea ? 'Crear' : def.texto,
-      iconoGuardar: def.icono,
-      tonoGuardar: def.tono === 'peligro' ? 'primario' : def.tono || 'primario',
+      textoGuardar: ctx.textoGuardar || (def.crea ? 'Crear' : def.texto),
+      iconoGuardar: ctx.iconoGuardar || def.icono,
+      tonoGuardar: ctx.tonoGuardar || (def.tono === 'peligro' ? 'primario' : def.tono || 'primario'),
       validarExtra(datos) {
         const t = def.linea || def.porLinea;
         if (!t || !DF.reglasTabla[t]) return {};
@@ -149,7 +150,9 @@ export async function ejecutarAccion(app, nombre, ctx = {}) {
       enviar(datos) {
         const p = { ...base, ...datos };
         if ('es_porcentaje' in p) p.es_porcentaje = p.es_porcentaje === 'true';
-        return DF.api.accion(nombre, p);
+        // ctx.despues: proceso del documento que sigue al guardar (ej. confirmar la recepción).
+        if (!ctx.despues) return DF.api.accion(nombre, p);
+        return DF.api.accion(nombre, p).then(() => DF.api.accion(ctx.despues, base));
       },
       alExito: terminar,
     });

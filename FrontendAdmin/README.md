@@ -161,6 +161,15 @@ los muestra (sin Editar ni Eliminar, ni en el encabezado ni en sus líneas), la 
 sus líneas y la base de datos impide borrar el documento o cualquiera de sus líneas aunque alguien se
 conecte directo (parche `15_documentos_cerrados.sql`).
 
+### Recepciones
+
+Al aprobar una orden de compra se crea su recepción. Bodega registra por cada insumo lo que llegó,
+el lote del proveedor y la caducidad; si algo no llegó, lo registra con 0 y el motivo.
+"Confirmar recepción" ingresa a bodega lo recibido y se activa solo cuando todos los insumos están
+registrados (la base lo exige también, parche `16_recepcion_completa.sql`). Si la recepción tiene un
+solo insumo, el botón se llama "Recibir y confirmar": abre el formulario de ese insumo y confirma al
+guardar, sin un paso aparte. Si no llegó nada, la recepción se cancela.
+
 ## Calidad
 
 - **Accesibilidad (WCAG 2.2 AA):** axe-core con 0 violaciones en ingreso, tablero, listados, fichas, auditoría,

@@ -1582,12 +1582,24 @@ declare
     v_linea    record;
     v_factor   numeric;
     v_recibidas int := 0;
+    v_faltan    text;
 begin
     if old.estado_rec = new.estado_rec then
         return new;
     end if;
 
     if old.estado_rec = 'PEN' and new.estado_rec = 'REC' then
+        -- Cada insumo se registra antes de confirmar: lo que llegó, o 0 con el motivo.
+        -- Así nada queda cancelado sin que bodega lo haya dicho.
+        select string_agg(trim(i.ins_descripcion), ', ' order by i.ins_descripcion) into v_faltan
+        from insxrec r
+        join insumos i on i.id_insumo = r.id_insumo
+        where r.id_recibo = new.id_recibo and r.estado_ixr = 'PEN'
+          and coalesce(r.ixr_qty_recibida, 0) = 0 and coalesce(trim(r.ixr_motivo), '') = '';
+        if v_faltan is not null then
+            raise exception 'Falta registrar lo recibido de: %. Si algo no llegó, regístralo con 0 y el motivo.', v_faltan;
+        end if;
+
         for v_linea in
             select r.id_insumo, r.id_um_compra, r.ixr_qty_recibida, r.ixr_lote_proveedor, r.ixr_fecha_caducidad,
                    o.ixo_valor, i.ins_descripcion, i.ins_es_perecedero
@@ -1612,7 +1624,7 @@ begin
         end loop;
 
         if v_recibidas = 0 then
-            raise exception 'La recepción % no tiene cantidades recibidas.', new.id_recibo;
+            raise exception 'En la recepción % no llegó ningún insumo: en vez de confirmarla, cancélala.', trim(new.id_recibo);
         end if;
 
         update insxrec

@@ -70,12 +70,13 @@ function ContenidoRegistro({ t, id, mod }) {
   // si hay algo por enviar). Se cargan aparte; sin ellas el servidor valida igual.
   const tLineas = Object.values(DF.accionesUI).find((a) => a.tabla === t && a.lineas)?.lineas;
   const [lineas, setLineas] = useState(null);
+  const [etiquetasLineas, setEtiquetasLineas] = useState({});
   useEffect(() => {
     if (!tLineas) return undefined;
     let vivo = true;
     const filtros = Object.fromEntries(enlaceHijo(t, tLineas).map(([hc]) => [hc, id]));
     DF.api.listar(tLineas, { filtros, limite: 500 })
-      .then((x) => vivo && setLineas(x.filas))
+      .then((x) => { if (vivo) { setLineas(x.filas); setEtiquetasLineas(x.etiquetas || {}); } })
       .catch(() => vivo && setLineas(null));
     return () => { vivo = false; };
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,9 +106,23 @@ function ContenidoRegistro({ t, id, mod }) {
   const procesos = accionesDe(app, t, fila, (a) => !a.porLinea && !a.linea);
   const editar = puedeEditar(app, t, fila);
   const borrable = puedeBorrar(app, t, fila);
-  const motivoDe = (a) => (a.requiere || []).find(([cumple]) => !cumple(fila, a.lineas ? lineas : null))?.[1];
+  const motivoDe = (a) => {
+    const l = a.lineas ? lineas : null;
+    const motivo = (a.requiere || []).find(([cumple]) => !cumple(fila, l))?.[1];
+    return typeof motivo === 'function' ? motivo(fila, l) : motivo;
+  };
+  // Documento de una sola línea: el proceso abre directo el formulario de esa línea.
+  const unaLinea = (a) => (a.unaLinea && lineas?.length === 1 ? a.unaLinea : null);
   const ejecutar = (n) => {
     const a = DF.accionesUI[n];
+    const u = unaLinea(a);
+    if (u) {
+      ejecutarAccion(app, u.accion, {
+        doc: fila, linea: lineas[0], etiquetasLinea: aplanar(etiquetasLineas, lineas[0]),
+        despues: n, titulo: u.texto, textoGuardar: u.texto, iconoGuardar: a.icono, tonoGuardar: a.tono, nota: u.nota, alTerminar: recargar,
+      });
+      return undefined;
+    }
     const p = ejecutarAccion(app, n, { doc: fila, alTerminar: recargar });
     // Solo las acciones directas (sin diálogo) dejan el botón "Procesando…".
     return !a.campos && !a.especial && !a.confirmar ? p : undefined;
@@ -136,7 +151,7 @@ function ContenidoRegistro({ t, id, mod }) {
               const motivo = motivoDe(a);
               return (
                 <Boton
-                  key={n} texto={a.texto} icono={a.icono} tono={a.tono} alClic={() => ejecutar(n)}
+                  key={n} texto={unaLinea(a)?.texto || a.texto} icono={a.icono} tono={a.tono} alClic={() => ejecutar(n)}
                   deshabilitado={Boolean(motivo)} aria-describedby={motivo ? 'motivo-' + n : undefined}
                 />
               );
@@ -198,7 +213,8 @@ function SeccionHija({ app, padre, filaPadre, det, recargar }) {
     const condPadre = meta(padre).cond;
     agregarGenerico = !condPadre || condPadre.val.includes(filaPadre[condPadre.col]);
   }
-  const porLinea = (fila) => accionesDe(app, padre, filaPadre, (a) => a.porLinea === h).map(([n, a]) => (
+  // soloSiVarias: con una sola línea lo hace el botón del documento (ej. "Recibir y confirmar").
+  const porLinea = (fila) => accionesDe(app, padre, filaPadre, (a) => a.porLinea === h && !(a.soloSiVarias && r?.filas.length === 1)).map(([n, a]) => (
     <Boton
       key={n} texto={a.texto} icono={a.icono} chico
       alClic={() => { ejecutarAccion(app, n, { doc: filaPadre, linea: fila, etiquetasLinea: aplanar(r.etiquetas, fila), alTerminar: recargar }); }}

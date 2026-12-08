@@ -750,8 +750,11 @@ const PROCESOS = {
   recepcion_recibir(p) {
     const r = exigeDoc('recepciones', p.id_recibo, 'estado_rec', ['PEN'], 'confirmar');
     const lineas = bd.insxrec.filter((l) => l.id_recibo === r.id_recibo && l.estado_ixr === 'PEN');
+    const faltan = lineas.filter((l) => !(Number(l.ixr_qty_recibida) > 0) && !String(l.ixr_motivo ?? '').trim())
+      .map((l) => buscar('insumos', { id_insumo: l.id_insumo })?.ins_descripcion).sort();
+    if (faltan.length) falla(`Falta registrar lo recibido de: ${faltan.join(', ')}. Si algo no llegó, regístralo con 0 y el motivo.`);
     const recibidas = lineas.filter((l) => Number(l.ixr_qty_recibida) > 0);
-    if (!recibidas.length) falla('Registra la cantidad recibida de al menos un insumo antes de confirmar.');
+    if (!recibidas.length) falla('No llegó ningún insumo: en vez de confirmar la recepción, cancélala.');
     for (const l of recibidas) {
       const ins = buscar('insumos', { id_insumo: l.id_insumo });
       if (ins.ins_es_perecedero && !l.ixr_fecha_caducidad) falla(`"${ins.ins_descripcion}" es perecedero: registra su fecha de caducidad.`);
