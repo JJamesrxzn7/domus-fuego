@@ -286,7 +286,8 @@ DF.reglasTabla = {
 /* ------------------------------ ACCIONES ------------------------------
    Botones de proceso por tabla: cuándo se muestran y qué datos piden.
    en: estados en que aplica · tono: estilo del botón · confirmar: texto
-   campos: formulario (usa las mismas columnas del esquema)            */
+   campos: formulario (usa las mismas columnas del esquema)
+   (fijo: se muestra sin editar · soloVer: además no se envía, es solo informativo)            */
 /* requiere: [[condición sobre el documento, motivo]]. Si alguna no se cumple,
    el botón se muestra desactivado con el motivo a la vista (la base de datos
    también lo rechaza; esto evita presionar algo que va a fallar). */
@@ -304,7 +305,7 @@ DF.accionesUI = {
   compra_agregar_insumo: { tabla: 'compras', texto: 'Agregar insumo', icono: 'plus', en: ['ABI'], linea: 'insxoc', campos: [{ n: 'id_insumo', de: 'insxoc', soloDe: (oc) => ({ t: 'insxprv', col: 'id_insumo', filtros: { id_proveedor: oc.id_proveedor } }), ayuda: 'Solo los insumos que ofrece el proveedor de esta orden.' }, { n: 'ixo_cantidad', de: 'insxoc' }, { n: 'id_um_compra', de: 'insxoc', opcional: true, ayuda: 'Solo las unidades en que se compra este insumo. Vacía = su unidad base.' }, { n: 'ixo_valor', de: 'insxoc' }] },
   compra_aprobar: { tabla: 'compras', texto: 'Aprobar', icono: 'check', tono: 'exito', en: ['ABI'], requiere: [[(f) => mayorQueCero(f.oc_total), 'Para aprobar, agrega al menos un insumo con su valor.']], confirmar: 'Se generará la recepción para bodega y el asiento contable. La orden ya no podrá modificarse.' },
   compra_anular: { tabla: 'compras', texto: 'Anular', icono: 'ban', tono: 'peligro', en: ['ABI'], confirmar: 'La orden quedará anulada y no podrá usarse.' },
-  recepcion_registrar_linea: { tabla: 'recepciones', texto: 'Registrar lo recibido', icono: 'package-check', en: ['PEN'], porLinea: 'insxrec', soloSiVarias: true, campos: [{ n: 'id_insumo', de: 'insxrec', fijo: true }, { n: 'id_um_compra', de: 'insxrec', fijo: true }, { n: 'ixr_qty_recibida', de: 'insxrec' }, { n: 'ixr_lote_proveedor', de: 'insxrec' }, { n: 'ixr_fecha_caducidad', de: 'insxrec', futuro: true, obligatorioSi: { prueba: esPerecedero, cuando: (d) => Number(d.ixr_qty_recibida) > 0, ayuda: 'Obligatoria si llegó algo: este insumo es perecedero.', mensaje: 'Indica la caducidad: este insumo es perecedero.' } }, { n: 'ixr_motivo', de: 'insxrec' }] },
+  recepcion_registrar_linea: { tabla: 'recepciones', texto: 'Registrar lo recibido', icono: 'package-check', en: ['PEN'], porLinea: 'insxrec', soloSiVarias: true, campos: [{ n: 'id_insumo', de: 'insxrec', fijo: true }, { n: 'id_um_compra', de: 'insxrec', fijo: true, soloVer: true }, { n: 'ixr_qty_recibida', de: 'insxrec' }, { n: 'ixr_lote_proveedor', de: 'insxrec' }, { n: 'ixr_fecha_caducidad', de: 'insxrec', futuro: true, obligatorioSi: { prueba: esPerecedero, cuando: (d) => Number(d.ixr_qty_recibida) > 0, ayuda: 'Obligatoria si llegó algo: este insumo es perecedero.', mensaje: 'Indica la caducidad: este insumo es perecedero.' } }, { n: 'ixr_motivo', de: 'insxrec' }] },
   recepcion_recibir: { tabla: 'recepciones', texto: 'Confirmar recepción', icono: 'package-check', tono: 'exito', en: ['PEN'], lineas: 'insxrec',
     // Con un solo insumo no hace falta registrarlo aparte: el botón abre su formulario y confirma al guardar.
     unaLinea: { accion: 'recepcion_registrar_linea', texto: 'Recibir y confirmar', nota: 'Al guardar, lo recibido ingresa a bodega como lote nuevo y la recepción queda confirmada.' },

@@ -160,6 +160,7 @@ export async function ejecutarAccion(app, nombre, ctx = {}) {
       },
       enviar(datos) {
         const p = { ...base, ...datos };
+        for (const f of def.campos) if (f.soloVer) delete p[f.n]; // se muestra para orientar, la API no lo recibe
         if ('es_porcentaje' in p) p.es_porcentaje = p.es_porcentaje === 'true';
         // ctx.despues: proceso del documento que sigue al guardar (ej. confirmar la recepción).
         if (!ctx.despues) return DF.api.accion(nombre, p);
