@@ -132,7 +132,7 @@ const COLUMNAS = {
   ins_descripcion: 'Nombre', ins_costo_promedio: 'Costo', ins_stock_minimo: 'Stock mínimo', ins_stock_actual: 'Stock actual',
   ins_es_perecedero: 'Es perecedero', ins_es_subreceta: 'Es sub-receta', ins_rendimiento_receta: 'Rendimiento por tanda',
   ins_dias_vida_util: 'Vida útil (días)', factor_conversion: 'Equivale a',
-  lot_origen: 'Origen', lot_codigo_proveedor: 'Lote del proveedor', lot_fecha_ingreso: 'Ingreso', lot_fecha_caducidad: 'Caducidad',
+  lot_origen: 'Origen', lot_codigo_proveedor: 'Código de lote del empaque', lot_fecha_ingreso: 'Ingreso', lot_fecha_caducidad: 'Caducidad',
   lot_qty_inicial: 'Cantidad inicial', lot_qty_disponible: 'Disponible', lot_costo_unitario: 'Costo',
   aju_descripcion: 'Descripción', aju_fechahora: 'Fecha y hora', aju_num_produc: 'Lotes',
   ixa_cantidad: 'Cantidad (+/−)', ixa_qty_ajustada: 'Saldo después', ixa_tipo_motivo: 'Motivo', ixa_observacion: 'Observación',
@@ -143,7 +143,7 @@ const COLUMNAS = {
   oc_fecha: 'Fecha', oc_fechaentrega: 'Entrega esperada', oc_subtotal: 'Subtotal', oc_iva: 'IVA', oc_total: 'Total',
   ixo_cantidad: 'Cantidad', ixo_valor: 'Valor unitario', ixo_subtotal: 'Subtotal',
   rec_descripcion: 'Descripción', rec_fechahora: 'Fecha y hora', rec_num_produc: 'Insumos',
-  ixr_cantidad: 'Solicitado', ixr_qty_recibida: 'Recibido', ixr_lote_proveedor: 'Lote del proveedor', ixr_fecha_caducidad: 'Caducidad', ixr_motivo: 'Motivo de diferencia',
+  ixr_cantidad: 'Solicitado', ixr_qty_recibida: 'Recibido', ixr_lote_proveedor: 'Código de lote del empaque', ixr_fecha_caducidad: 'Caducidad', ixr_motivo: 'Motivo de diferencia',
   prv_nombre: 'Nombre o razón social', prv_ruc_ced: 'RUC o cédula', prv_telefono: 'Teléfono fijo', prv_mail: 'Correo',
   prv_celular: 'Celular', prv_direccion: 'Dirección',
   // Talento humano
@@ -187,6 +187,8 @@ DF.etiqueta = function (col) {
 
 /* Ayudas cortas bajo algunos campos */
 DF.ayudas = {
+  ixr_lote_proveedor: 'El código que viene impreso en la caja o funda (ej. L2412-B). Déjalo vacío si no trae. El lote propio de bodega se genera solo.',
+  lot_codigo_proveedor: 'El código impreso en el empaque del proveedor. Sirve para ubicar el lote si el proveedor avisa de un problema.',
   factor_conversion: 'Cuántas unidades de destino tiene 1 unidad de origen. Ej.: 1 KG = 1000 GR.',
   ins_rendimiento_receta: 'Solo para sub-recetas: cuánto produce una tanda, en la unidad base.',
   cat_food_cost_objetivo: 'Proporción entre 0 y 1. Ej.: 0.30 = 30 %.',
