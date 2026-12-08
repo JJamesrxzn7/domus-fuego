@@ -215,6 +215,11 @@ function validarConsulta(modelo) {
         continue;
       }
       if (RESERVADOS_CONSULTA.has(clave)) continue;
+      if (modelo.filtrosEspeciales[clave]) {
+        if (crudo === 'true') (consulta.especiales = consulta.especiales || []).push(clave);
+        else if (crudo !== 'false' && crudo !== '') errores.push({ campo: clave, mensaje: 'Usa true o false.' });
+        continue;
+      }
       if (!visibles.has(clave)) { errores.push({ campo: clave, mensaje: 'No se puede filtrar por este campo.' }); continue; }
       const spec = { ...modelo.columnas[clave], requerido: true };
       const valores = crudo.split(',').slice(0, 20);

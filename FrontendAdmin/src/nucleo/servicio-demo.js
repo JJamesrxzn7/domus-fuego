@@ -475,6 +475,11 @@ DF.api = {
         fks.some((c) => { const ref = bd[c.fk.t]?.find((x) => igual(x[c.fk.c], f[c.n])); return ref && DF.sinTildes(etiquetaDe(c.fk.t, ref)).includes(q); }));
     }
     for (const [k, v] of Object.entries(op.filtros || {})) {
+      // Igual que la API: lotes vencidos que siguen activos con saldo.
+      if (tabla === 'lotes_insumos' && k === 'vencidos') {
+        if (String(v) === 'true') filas = filas.filter((f) => f.estado_lot === 'ACT' && Number(f.lot_qty_disponible) > 0 && f.lot_fecha_caducidad && String(f.lot_fecha_caducidad).slice(0, 10) < hoy());
+        continue;
+      }
       if (!cols.includes(k)) falla('Filtro no válido.', k);
       if (v === null) filas = filas.filter((f) => f[k] === null);
       else if (Array.isArray(v)) filas = filas.filter((f) => v.some((x) => igual(f[k], x)));

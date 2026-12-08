@@ -170,6 +170,16 @@ registrados (la base lo exige también, parche `16_recepcion_completa.sql`). Si 
 solo insumo, el botón se llama "Recibir y confirmar": abre el formulario de ese insumo y confirma al
 guardar, sin un paso aparte. Si no llegó nada, la recepción se cancela.
 
+### Lotes y caducidad
+
+Cada ingreso a bodega es un lote (código automático LOT…). Las salidas siguen FEFO: primero el lote
+que vence antes; los vencidos nunca se usan. Los insumos no perecederos (salsas embotelladas,
+gaseosas, licores…) no llevan caducidad y salen al final. En Inventario → Lotes, el filtro
+**"Vencidos por dar de baja"** muestra los lotes que ya pasaron su caducidad y siguen activos con
+saldo: se dan de baja con un ajuste de inventario por caducidad, y el lote pasa a **Caducado**.
+Un lote que se consume entero pasa a **Agotado**. Los lotes nunca se borran: quedan para el kárdex y
+la trazabilidad.
+
 ## Calidad
 
 - **Accesibilidad (WCAG 2.2 AA):** axe-core con 0 violaciones en ingreso, tablero, listados, fichas, auditoría,

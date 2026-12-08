@@ -42,6 +42,8 @@ class Modelo {
     this.padre = def.padre || null;         // documento padre que debe estar abierto
     this.acciones = def.acciones || {};     // procesos (aprobar, anular…)
     this.reglasTabla = def.reglasTabla || [];
+    // Filtros con nombre que no son una columna: ?vencidos=true → condición Prisma calculada al consultar.
+    this.filtrosEspeciales = def.filtrosEspeciales || {};
 
     this.columnaEstado = Object.keys(this.columnas).find((c) => c.startsWith('estado_')) || null;
     this.pkCompuesta = this.pk.length > 1;

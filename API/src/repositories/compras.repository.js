@@ -8,6 +8,7 @@
 
 const BaseRepository = require('./BaseRepository');
 const modelo = require('../models/compras.model');
+const ErrorApi = require('../utils/ErrorApi');
 
 class ComprasRepository extends BaseRepository {
   constructor() {
@@ -16,6 +17,10 @@ class ComprasRepository extends BaseRepository {
 
   /** Crea una orden de compra abierta (sp_compra_crear). */
   async registrar(params, datos, contexto) {
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+    if (datos.oc_fechaentrega && datos.oc_fechaentrega < hoy) {
+      throw ErrorApi.solicitud('La entrega esperada no puede ser antes de hoy.', { codigo: 'VALIDACION', campo: 'oc_fechaentrega' });
+    }
     return this.procedimiento(
       'select sp_compra_crear($1::char(10), $2::timestamptz, $3::char(10))',
       [datos.id_proveedor, datos.oc_fechaentrega, contexto.usuario],

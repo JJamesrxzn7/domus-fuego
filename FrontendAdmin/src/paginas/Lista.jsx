@@ -88,7 +88,9 @@ function ContenidoLista({ t, mod }) {
   useEffect(() => { estadoListas[t] = est; }, [t, est]);
 
   const filtros = {};
-  if (ce && est.estado) filtros[ce] = est.estado;
+  const extraEstado = (info.estadosExtra || []).find((x) => x.v === est.estado);
+  if (extraEstado) Object.assign(filtros, extraEstado.filtros); // ej. "Vencidos por dar de baja" en lotes
+  else if (ce && est.estado) filtros[ce] = est.estado;
   for (const [k, v] of Object.entries(est.extra)) if (v) filtros[k] = v;
   const hayFiltro = Boolean(est.buscar || est.estado || est.desde || est.hasta || Object.values(est.extra).some(Boolean));
   /* Agrupar (recetas por plato, etc.): mientras no se ordene por otra columna,
@@ -231,7 +233,7 @@ function ContenidoLista({ t, mod }) {
           {ce && (
             <fieldset className="chips">
               <legend>Estado</legend>
-              {[['', 'Todos'], ...(DF.reglasColumna(DF.columna(t, ce)).lista || []).map((x) => [x, (DF.estados[x] || [x])[0]])].map(([v, tx]) => (
+              {[['', 'Todos'], ...(DF.reglasColumna(DF.columna(t, ce)).lista || []).map((x) => [x, (DF.estados[x] || [x])[0]]), ...(info.estadosExtra || []).map((x) => [x.v, x.t])].map(([v, tx]) => (
                 <label key={v} className="chip">
                   <input type="radio" name={'estado-' + t} value={v} checked={est.estado === v} onChange={() => cambiar({ estado: v })} />
                   <span>{tx}</span>

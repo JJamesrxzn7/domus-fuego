@@ -50,8 +50,8 @@ class BaseRepository {
    * Lista paginada con filtros.
    * @param {object} opciones { pagina, limite, salto, filtros, q, desde, hasta, orden }
    */
-  async listar({ salto, limite, filtros = {}, q, desde, hasta, orden }) {
-    const where = this.construirFiltro({ filtros, q, desde, hasta });
+  async listar({ salto, limite, filtros = {}, q, desde, hasta, orden, especiales = [] }) {
+    const where = this.construirFiltro({ filtros, q, desde, hasta, especiales });
     const [filas, total] = await Promise.all([
       this.orm().findMany({
         where,
@@ -124,9 +124,10 @@ class BaseRepository {
     }));
   }
 
-  construirFiltro({ filtros = {}, q, desde, hasta }) {
+  construirFiltro({ filtros = {}, q, desde, hasta, especiales = [] }) {
     const m = this.modelo;
     const y = [];
+    for (const nombre of especiales) y.push(m.filtrosEspeciales[nombre]());
     for (const [col, valor] of Object.entries(filtros)) {
       y.push({ [col]: Array.isArray(valor) ? { in: valor.map((v) => m.aBase(col, v)) } : m.aBase(col, valor) });
     }

@@ -27,6 +27,14 @@ module.exports = new Modelo({
   columnaFecha: 'lot_fecha_ingreso',
   condicion: null,
   padre: null,
+  filtrosEspeciales: {
+    // ?vencidos=true: ya pasó su caducidad (hora de Ecuador) y sigue activo con saldo: falta darlo de baja.
+    vencidos: () => ({
+      estado_lot: 'ACT',
+      lot_qty_disponible: { gt: 0 },
+      lot_fecha_caducidad: { lt: new Date(`${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' })}T00:00:00.000Z`) },
+    }),
+  },
   columnas: {
     id_lote: { tipo: 'char', largo: 10, requerido: true, defecto: true, generado: true, pk: true },
     id_insumo: { tipo: 'char', largo: 10, requerido: true, fk: { tabla: 'insumos', columna: 'id_insumo' } },

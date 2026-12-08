@@ -138,7 +138,7 @@ export function textoValor(tabla, n, v, etiquetas) {
   if (DF.valores[n]) return textoLista(n, v);
   switch (col.tipo) {
     case 'bool': return v ? 'Sí' : 'No';
-    case 'date': return DF.fecha(v);
+    case 'date': return DF.fecha(String(v).slice(0, 10)); // fecha de calendario: sin pasar por la zona horaria
     case 'time': return DF.hora(v);
     case 'timestamptz': case 'timestamp': return DF.fechaHora(v);
     case 'jsonb': case 'json': return 'Ver detalle';

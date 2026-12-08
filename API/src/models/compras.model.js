@@ -44,7 +44,7 @@ module.exports = new Modelo({
       descripcion: 'Crea una orden de compra abierta (sp_compra_crear).',
       parametros: {
         id_proveedor: { tipo: 'char', largo: 10, requerido: true },
-        oc_fechaentrega: { tipo: 'fechahora' },
+        oc_fechaentrega: { tipo: 'fecha' }, // solo el día (AAAA-MM-DD): se guarda a las 00:00 UTC
       },
       mensaje: 'Orden de compra creada. Agrega los insumos.',
     },
