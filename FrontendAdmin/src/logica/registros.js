@@ -196,6 +196,60 @@ export const FILTROS_FK = {
   'ctaxasi.id_cuenta': { cue_es_detalle: true },
 };
 
+/* Listas que dependen de otro campo del mismo formulario (clave: "tabla.columna").
+   Reciben los valores actuales y devuelven { clave, vacio?, cargar() → [{ v, t }] }:
+   al cambiar la clave la lista se vuelve a cargar. */
+export const OPCIONES_SEGUN = {
+  // Se compra en la unidad base del insumo o en una que tenga conversión (no tocino en mililitros).
+  'insxoc.id_um_compra': (v) => unidadesDelInsumo(v.id_insumo, true),
+  // Una conversión siempre termina en la unidad base del insumo.
+  'conversiones_um.id_um_destino': (v) => unidadesDelInsumo(v.id_insumo, false),
+  // Origen: ni la unidad base ni una de otro tipo (lo sólido no se convierte desde mililitros).
+  'conversiones_um.id_um_origen': (v) => origenesDelInsumo(v.id_insumo),
+};
+
+const OPUESTO = { MASA: 'VOLUMEN', VOLUMEN: 'MASA' };
+function origenesDelInsumo(idInsumo) {
+  if (!idInsumo) return { clave: '', vacio: 'Elige primero el insumo', cargar: async () => [] };
+  return {
+    clave: idInsumo + '+origen',
+    async cargar() {
+      const [ins, ums] = await Promise.all([DF.api.obtener('insumos', { id_insumo: idInsumo }), todas('unidades_medida')]);
+      const base = String(ins.fila.id_um_base).trim();
+      const tipoBase = ums.filas.find((u) => String(u.id_unidad_medida).trim() === base)?.um_tipo;
+      return ums.filas
+        .filter((u) => String(u.id_unidad_medida).trim() !== base && u.um_tipo !== OPUESTO[tipoBase])
+        .sort((a, b) => a.um_descripcion.localeCompare(b.um_descripcion))
+        .map((u) => ({ v: String(u.id_unidad_medida).trim(), t: u.um_descripcion }));
+    },
+  };
+}
+
+const plural = (t) => (/[aeiou]$/i.test(t) ? t + 's' : t + 'es');
+const cifra = (n) => Number(n).toLocaleString('es-EC', { maximumFractionDigits: 2 });
+function unidadesDelInsumo(idInsumo, conConversiones) {
+  if (!idInsumo) return { clave: '', vacio: 'Elige primero el insumo', cargar: async () => [] };
+  return {
+    clave: idInsumo + (conConversiones ? '+conv' : ''),
+    async cargar() {
+      const [ins, ums, conv] = await Promise.all([
+        DF.api.obtener('insumos', { id_insumo: idInsumo }),
+        opcionesFk('unidades_medida'),
+        conConversiones ? todas('conversiones_um', { id_insumo: idInsumo }) : { filas: [] },
+      ]);
+      const nombre = (id) => ums.find((u) => String(u.v).trim() === String(id).trim())?.t || String(id).trim();
+      const base = String(ins.fila.id_um_base).trim();
+      const baseTexto = nombre(base);
+      return [
+        { v: base, t: `${baseTexto} (unidad base)` },
+        ...conv.filas
+          .filter((c) => String(c.id_um_destino).trim() === base)
+          .map((c) => ({ v: String(c.id_um_origen).trim(), t: `${nombre(c.id_um_origen)} (${cifra(c.factor_conversion)} ${(Number(c.factor_conversion) === 1 ? baseTexto : plural(baseTexto)).toLowerCase()})` })),
+      ];
+    },
+  };
+}
+
 /* Caché de opciones de claves foráneas: se comparte entre formularios y se limpia al guardar. */
 const cacheOpciones = new Map();
 export const limpiarCache = () => cacheOpciones.clear();

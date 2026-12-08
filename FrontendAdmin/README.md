@@ -128,6 +128,11 @@ muestran el motivo.
 
 Cada proveedor tiene su lista de **insumos que ofrece** (en su ficha). En la orden de compra,
 "Agregar insumo" solo muestra los insumos de ese proveedor, y la base rechaza cualquier otro.
+La **unidad de compra** depende del insumo elegido: su unidad base y las que tienen conversión,
+con la equivalencia a la vista (ej. tocino: Gramo, Kilogramo (1.000 gramos), Libra (453,59 gramos)).
+Al registrar una conversión, el destino es siempre la unidad base y el origen no puede ser de otro
+tipo (un insumo que se pesa no se convierte desde mililitros, ni un líquido desde kilos).
+Estas listas dependientes se declaran en `OPCIONES_SEGUN` de `src/logica/registros.js`.
 
 ### Campos numéricos
 

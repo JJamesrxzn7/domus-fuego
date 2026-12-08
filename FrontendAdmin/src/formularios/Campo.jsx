@@ -21,16 +21,19 @@ function Marca({ obligatorio }) {
 /** Opciones de una clave foránea (se cargan una vez y se guardan en caché).
     Con p.soloDe = { t, col, filtros } se dejan solo las que aparecen en esa
     tabla (ej. los insumos que ofrece el proveedor de la orden). */
-function useOpcionesFk(p, alError) {
+function useOpcionesFk(p, alError, segun) {
   const [estado, setEstado] = useState({ lista: null, error: false });
   const tabla = p.vista === 'select' && !p.opciones ? p.col.fk.t : null;
   const filtro = JSON.stringify(p.filtro);
   const soloDe = JSON.stringify(p.soloDe || null);
+  const claveSegun = segun ? 'segun:' + segun.clave : null;
   useEffect(() => {
     if (!tabla) return undefined;
     let vivo = true;
     const s = JSON.parse(soloDe);
-    Promise.all([opcionesFk(tabla, JSON.parse(filtro)), s ? todas(s.t, s.filtros) : null])
+    // Lista que depende de otro campo (ej. las unidades del insumo elegido).
+    if (segun) setEstado({ lista: null, error: false });
+    Promise.all([segun ? segun.cargar() : opcionesFk(tabla, JSON.parse(filtro)), s ? todas(s.t, s.filtros) : null])
       .then(([lista, permitidas]) => {
         if (!vivo) return;
         if (permitidas) {
@@ -45,11 +48,11 @@ function useOpcionesFk(p, alError) {
         alError?.(e);
       });
     return () => { vivo = false; };
-  }, [tabla, filtro, soloDe]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tabla, filtro, soloDe, claveSegun]); // eslint-disable-line react-hooks/exhaustive-deps
   return estado;
 }
 
-export default function Campo({ p, valor, error, alCambiar, alSalir, alError, contenedor }) {
+export default function Campo({ p, valor, error, alCambiar, alSalir, alError, contenedor, segun }) {
   const base = useId();
   const id = base + '-' + p.n;
   const idAyuda = id + '-ayuda';
@@ -57,7 +60,11 @@ export default function Campo({ p, valor, error, alCambiar, alSalir, alError, co
   const describe = [p.ayuda ? idAyuda : null, idError].join(' ').trim();
   const invalido = error ? 'true' : undefined;
   const { anunciar } = useAvisos();
-  const fk = useOpcionesFk(p, alError);
+  const fk = useOpcionesFk(p, alError, segun);
+  // Si la lista depende de otro campo y el valor elegido ya no está en ella, se limpia.
+  useEffect(() => {
+    if (segun && fk.lista && valor && !fk.lista.some((o) => String(o.v).trim() === String(valor).trim())) alCambiar('', false);
+  }, [fk.lista]); // eslint-disable-line react-hooks/exhaustive-deps
   const [verClave, setVerClave] = useState(false);
   const ancho = p.def.ancho ? ' ancho-completo' : '';
 
@@ -141,10 +148,11 @@ export default function Campo({ p, valor, error, alCambiar, alSalir, alError, co
     let vacio = p.obligatorio ? 'Elige una opción…' : '— Ninguno —';
     if (cargando) vacio = 'Cargando opciones…';
     else if (fk.error) vacio = 'No se pudieron cargar las opciones';
+    else if (segun?.vacio) vacio = segun.vacio;
     else if (p.soloDe && !lista.length) vacio = 'Este proveedor aún no tiene insumos registrados';
     else if (p.obligatorio && !lista.length) vacio = 'No hay opciones disponibles';
     // Si el valor actual no está entre las opciones (p. ej. un registro inactivo), se agrega.
-    const faltante = valor && lista && !lista.some((o) => String(o.v) === valor);
+    const faltante = !segun && valor && lista && !lista.some((o) => String(o.v) === valor);
     return (
       <div className={'campo' + ancho} ref={contenedor}>
         {etiqueta}
