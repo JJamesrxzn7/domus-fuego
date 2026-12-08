@@ -9,11 +9,11 @@ import { Valor } from './Valores.jsx';
 import { abrirRegistro, borrarRegistro, verEnDialogo } from '../formularios/acciones.jsx';
 import { aplanar, esNumerico, meta, nombreRegistro, pkSimple, puedeBorrar, puedeEditar, rutaFicha } from '../logica/registros.js';
 
-export default function FilaTabla({ app, t, fila, columnas, etiquetas, recargar, porLinea }) {
+export default function FilaTabla({ app, t, fila, columnas, etiquetas, recargar, porLinea, filaPadre, tPadre }) {
   const simple = pkSimple(t);
   const nombre = nombreRegistro(t, fila);
   const ruta = simple ? rutaFicha(t, fila[meta(t).pk[0]]) : null;
-  const ver = () => verEnDialogo(app, t, fila, etiquetas, recargar);
+  const ver = () => verEnDialogo(app, t, fila, etiquetas, recargar, filaPadre, tPadre);
   const fisico = meta(t).d === 'fis';
 
   return (
@@ -34,13 +34,13 @@ export default function FilaTabla({ app, t, fila, columnas, etiquetas, recargar,
         {simple
           ? <Boton texto={`Ver ${nombre}`} icono="eye" soloIcono chico clase="boton--texto" a={ruta} />
           : <Boton texto={`Ver ${nombre}`} icono="eye" soloIcono chico clase="boton--texto" alClic={() => { ver(); }} />}
-        {puedeEditar(app, t, fila) && (
+        {puedeEditar(app, t, fila, filaPadre, tPadre) && (
           <Boton
             texto={`Editar ${nombre}`} icono="pencil" soloIcono chico clase="boton--texto"
             alClic={() => { abrirRegistro(app, t, { fila, etiquetas: aplanar(etiquetas, fila), alGuardar: recargar }); }}
           />
         )}
-        {puedeBorrar(app, t, fila) && (
+        {puedeBorrar(app, t, fila, filaPadre, tPadre) && (
           <Boton
             texto={`${fisico ? 'Eliminar' : 'Inactivar'} ${nombre}`} icono={fisico ? 'trash-2' : 'ban'} soloIcono chico
             clase="boton--texto boton--peligro-texto"

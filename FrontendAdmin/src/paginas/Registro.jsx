@@ -242,7 +242,7 @@ function SeccionHija({ app, padre, filaPadre, det, recargar }) {
                 {r.filas.map((fila) => (
                   <FilaTabla
                     key={meta(h).pk.map((c) => fila[c]).join('|')}
-                    app={app} t={h} fila={fila} columnas={columnas} etiquetas={r.etiquetas} recargar={recargar} porLinea={porLinea}
+                    app={app} t={h} fila={fila} columnas={columnas} etiquetas={r.etiquetas} recargar={recargar} porLinea={porLinea} filaPadre={filaPadre} tPadre={padre}
                   />
                 ))}
               </tbody>

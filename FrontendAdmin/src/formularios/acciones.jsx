@@ -199,9 +199,9 @@ export async function borrarRegistro(app, tabla, fila, alTerminar) {
 
 /* =========================== FICHA EN DIÁLOGO =========================== */
 /** Para registros de clave compuesta (líneas), que no tienen página propia. */
-export function verEnDialogo(app, tabla, fila, etiquetas, recargar) {
+export function verEnDialogo(app, tabla, fila, etiquetas, recargar, filaPadre, tPadre) {
   const propias = aplanar(etiquetas, fila);
-  const editable = puedeEditar(app, tabla, fila);
+  const editable = puedeEditar(app, tabla, fila, filaPadre, tPadre);
   return app.abrir((cerrar) => (
     <Dialogo
       titulo={mayus(DF.tablas[tabla].s)}

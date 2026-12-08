@@ -29,15 +29,32 @@ export function nombreRegistro(t, fila) {
 }
 
 /* ------------------------------ PERMISOS POR FILA ------------------------------ */
-export function puedeEditar(app, t, fila) {
+/** Un documento aprobado, cerrado o anulado no se toca: ni él ni sus líneas.
+ *  Si la tabla es línea de un documento (meta.padre), el documento debe seguir abierto;
+ *  sin la fila del documento a la mano (lista suelta de líneas) no se ofrece modificar. */
+export function documentoAbierto(t, filaPadre, tPadre) {
+  const m = meta(t);
+  const reglas = [];
+  if (m.padre) reglas.push(m.padre);
+  else if (tPadre && meta(tPadre).cond) reglas.push({ t: tPadre, ...meta(tPadre).cond });
+  for (const r of reglas) {
+    if (!filaPadre || (tPadre && tPadre !== r.t)) return false;
+    if (!r.val.includes(String(filaPadre[r.col] ?? '').trim())) return false;
+  }
+  return true;
+}
+
+export function puedeEditar(app, t, fila, filaPadre, tPadre) {
   const m = meta(t);
   if (!m.u || !app.puedeEscribir(t)) return false;
+  if (!documentoAbierto(t, filaPadre, tPadre)) return false;
   if (m.cond && !m.cond.val.includes(fila[m.cond.col])) return false;
   return true;
 }
-export function puedeBorrar(app, t, fila) {
+export function puedeBorrar(app, t, fila, filaPadre, tPadre) {
   const m = meta(t);
   if (!m.d || !app.puedeEscribir(t)) return false;
+  if (!documentoAbierto(t, filaPadre, tPadre)) return false;
   if (m.d === 'est') return fila[colEstado(t)] === 'ACT';
   if (t === 'proxfac') return String(fila.estado_pxf).trim() === 'ABI'; // lo ya enviado se quita cancelando su comanda
   return true;
