@@ -762,6 +762,67 @@ before update of estado_asi on asientos
 for each row execute function fn_trg_asientos_estado();
 
 /* =========================================================================
+   CANTIDADES ENTERAS EN UNIDADES CONTABLES Y TARIFA DE IVA VÁLIDA
+   En unidades, cajas, botellas o paquetes la cantidad va en enteros; en
+   kilos, libras o litros admite decimales. IVA_TARIFA: proporción 0–1.
+   ========================================================================= */
+-- ¿La unidad se cuenta en enteros?
+create or replace function fn_um_es_entera(p_um char(3))
+returns boolean
+language sql stable set search_path = public as $$
+    select um_tipo in ('UNIDAD', 'EMPAQUE') from unidades_medida where id_unidad_medida = p_um;
+$$;
+
+create or replace function fn_trg_cantidad_entera()
+returns trigger
+language plpgsql set search_path = public as $$
+declare
+    v_cantidades numeric[];
+    v_unidad     varchar(20);
+begin
+    if tg_table_name = 'insxoc' then
+        v_cantidades := array[new.ixo_cantidad];
+    else
+        v_cantidades := array[new.ixr_cantidad, new.ixr_qty_recibida];
+    end if;
+    if coalesce(fn_um_es_entera(new.id_um_compra), false)
+       and exists (select 1 from unnest(v_cantidades) c where c is not null and c <> trunc(c)) then
+        select lower(um_descripcion) into v_unidad from unidades_medida where id_unidad_medida = new.id_um_compra;
+        raise exception 'En "%" la cantidad va en números enteros (ej. 3, no 2.5).', v_unidad;
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists trg_insxoc_entera on insxoc;
+create trigger trg_insxoc_entera
+before insert or update of ixo_cantidad, id_um_compra on insxoc
+for each row execute function fn_trg_cantidad_entera();
+
+drop trigger if exists trg_insxrec_entera on insxrec;
+create trigger trg_insxrec_entera
+before insert or update of ixr_cantidad, ixr_qty_recibida, id_um_compra on insxrec
+for each row execute function fn_trg_cantidad_entera();
+
+-- Parámetros con formato fijo.
+create or replace function fn_trg_parametros_validar()
+returns trigger
+language plpgsql set search_path = public as $$
+begin
+    new.par_valor := trim(new.par_valor);
+    if new.par_clave = 'IVA_TARIFA' and new.par_valor !~ '^0(\.[0-9]{1,4})?$' then
+        raise exception 'El IVA se escribe como proporción entre 0 y 1: 0.15 = 15 %%, 0.12 = 12 %%. Escribiste "%".', new.par_valor;
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists trg_parametros_validar on parametros;
+create trigger trg_parametros_validar
+before insert or update on parametros
+for each row execute function fn_trg_parametros_validar();
+
+/* =========================================================================
    AUDITORÍA CRUD COMPLETA (un solo trigger genérico para todas las tablas)
    Guarda el registro anterior y el nuevo en JSONB. Los cambios de estado
    se registran como UPDATE-APROBAR, UPDATE-ANULAR, UPDATE-RECIBIR, etc.

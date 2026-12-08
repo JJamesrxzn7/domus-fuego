@@ -143,6 +143,15 @@ Las cantidades se adaptan a la unidad: en kilos, libras o litros llevan decimale
 unidades, cajas, botellas o paquetes solo enteros (3 cajas). La ayuda de cada campo lo dice en
 palabras simples ("Cuánto vas a pedir, en cajas. Solo números enteros, ej. 3.") y nombra la unidad
 también en el valor ("Lo que cobra el proveedor por cada caja"). Se declara en `AJUSTES_SEGUN`.
+La base de datos aplica la misma regla (parche `14_reglas_cantidades_iva.sql`): no acepta 2.5 cajas
+aunque alguien llame a la API directamente.
+
+### IVA
+
+La tarifa está en Configuración → Parámetros → `IVA_TARIFA` (hoy **0.15 = 15 %**). Se puede cambiar,
+pero solo como proporción entre 0 y 1 (0.15, 0.12…): la base rechaza "15" o texto. El cambio se usa
+en las ventas y compras que se calculen desde ese momento; lo ya aprobado conserva su IVA y el cambio
+queda en la auditoría.
 
 ## Calidad
 

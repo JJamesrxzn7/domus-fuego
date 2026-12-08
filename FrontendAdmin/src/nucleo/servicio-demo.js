@@ -271,6 +271,13 @@ function recalcularCompra(id) {
   const sub = redondear(bd.insxoc.filter((l) => l.id_compra === id && l.estado_ixo !== 'ANU').reduce((s, l) => s + Number(l.ixo_subtotal), 0));
   Object.assign(c, { oc_subtotal: sub, oc_iva: redondear(sub * IVA()), oc_total: redondear(sub + sub * IVA()) });
 }
+/** Igual que fn_trg_cantidad_entera: en unidades, cajas, botellas o paquetes no hay media caja. */
+function exigeEntera(cantidad, um, campo) {
+  const u = buscar('unidades_medida', { id_unidad_medida: um });
+  if (u && ['UNIDAD', 'EMPAQUE'].includes(u.um_tipo) && !Number.isInteger(Number(cantidad))) {
+    falla(`En "${u.um_descripcion.toLowerCase()}" la cantidad va en números enteros (ej. 3, no 2.5).`, campo);
+  }
+}
 function recalcularFactura(id) {
   const f = buscar('facturas', { id_factura: id });
   const sub = redondear(bd.proxfac.filter((l) => l.id_factura === id && l.estado_pxf !== 'ANU').reduce((s, l) => s + Number(l.pxf_subtotal), 0));
@@ -701,6 +708,7 @@ const PROCESOS = {
     }
     const um = d.id_um_compra || ins.id_um_base;
     factor(d.id_insumo, um);
+    exigeEntera(d.ixo_cantidad, um, 'ixo_cantidad');
     const linea = buscar('insxoc', { id_compra: p.id_compra, id_insumo: d.id_insumo });
     const valores = { id_um_compra: um, ixo_cantidad: d.ixo_cantidad, ixo_valor: d.ixo_valor, ixo_subtotal: redondear(d.ixo_cantidad * d.ixo_valor) };
     if (linea) actualizar('insxoc', linea, valores);
@@ -732,6 +740,7 @@ const PROCESOS = {
     if (!l) falla('El insumo no pertenece a esta recepción.');
     const d = validarParametros('insxrec', p, ['ixr_qty_recibida', 'ixr_lote_proveedor', 'ixr_fecha_caducidad', 'ixr_motivo']);
     if (d.ixr_qty_recibida === null) falla('Indica la cantidad recibida.', 'ixr_qty_recibida', { ixr_qty_recibida: 'Indica la cantidad recibida.' });
+    exigeEntera(d.ixr_qty_recibida, l.id_um_compra, 'ixr_qty_recibida');
     if (d.ixr_qty_recibida > Number(l.ixr_cantidad)) falla(`No puede superar lo solicitado (${l.ixr_cantidad}).`, 'ixr_qty_recibida');
     if (d.ixr_qty_recibida < Number(l.ixr_cantidad) && !d.ixr_motivo) falla('Indica el motivo de la diferencia con lo solicitado.', 'ixr_motivo', { ixr_motivo: 'Indica el motivo de la diferencia.' });
     if (d.ixr_fecha_caducidad && d.ixr_fecha_caducidad < hoy()) falla('No se puede recibir un lote ya caducado.', 'ixr_fecha_caducidad');

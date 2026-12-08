@@ -202,7 +202,7 @@ DF.ayudas = {
   gmo_min_seleccion: '0 = opcional.',
   usr_requierecambioclave: 'Si está activo, el usuario deberá cambiar su clave al ingresar.',
   cue_es_detalle: 'Solo las cuentas de detalle pueden recibir movimientos.',
-  par_valor: 'Cambia este valor con cuidado: afecta los procesos automáticos.',
+  par_valor: 'Cambia este valor con cuidado: afecta los procesos automáticos. El IVA va como proporción: 0.15 = 15 %; lo ya aprobado conserva su IVA.',
 };
 
 /* ------------------------------ ESTADOS ------------------------------
@@ -264,6 +264,8 @@ void NACIMIENTO;
    Las mismas CHECK de varias columnas de la base, con mensajes claros.        */
 const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
 DF.reglasTabla = {
+  // Igual que fn_trg_parametros_validar: el IVA es una proporción (0.15 = 15 %).
+  parametros: [{ campo: 'par_valor', prueba: (f) => f.par_clave !== 'IVA_TARIFA' || /^0(\.[0-9]{1,4})?$/.test(String(f.par_valor ?? '').trim()), mensaje: 'El IVA se escribe como proporción entre 0 y 1: 0.15 = 15 %, 0.12 = 12 %.' }],
   clientes: [
     { campo: 'cli_descuento', prueba: (f) => num(f.cli_descuento) === null || (num(f.cli_descuento) >= 0 && num(f.cli_descuento) <= 100), mensaje: 'El descuento va de 0 a 100 %.' },
     { campo: 'cli_montomaxcredito', prueba: (f) => num(f.cli_montomaxcredito) === null || num(f.cli_montomaxcredito) >= 0, mensaje: 'El crédito no puede ser negativo.' },
