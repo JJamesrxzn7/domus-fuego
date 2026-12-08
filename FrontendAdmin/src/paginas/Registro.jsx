@@ -181,6 +181,7 @@ function ContenidoRegistro({ t, id, mod }) {
       {(info.detalle || [])
         .filter((det) => app.puedeVer(det.t))
         .filter((det) => !det.si || fila[det.si]) // ej. ingredientes solo en las sub-recetas
+        .filter((det) => !det.no || !fila[det.no]) // ej. las sub-recetas no se compran: sin proveedores
         .filter((det) => !(t === 'roles' && det.t === 'rolesxpermisos' && app.puedeEscribir('rolesxpermisos'))) // ya está en la matriz
         .map((det) => <SeccionHija key={'hija-' + det.t + '-' + version} app={app} padre={t} filaPadre={fila} det={det} recargar={recargar} />)}
 
